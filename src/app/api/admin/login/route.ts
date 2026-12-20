@@ -41,6 +41,7 @@ import {
   getRequestIp,
 } from "@/lib/auth";
 import { logAdminAction } from "@/lib/admin-log";
+import { getRequestGeoMetadata } from "@/lib/request-geo";
 
 export async function POST(request: Request) {
   try {
@@ -94,11 +95,16 @@ if (!matchedAdmin) {
     }
 
     clearAdminLoginFailures(ip);
-    const cookie = await setAdminCookie();
+    const cookie = await setAdminCookie(matchedAdmin.username);
 
 await logAdminAction({
   adminName: matchedAdmin.username,
-  action: "admin_login",
+  action: "ADMIN_LOGIN_SUCCESS",
+  metadata: {
+    role: "Admin",
+    account: matchedAdmin.username,
+    ...getRequestGeoMetadata(request),
+  },
   ipAddress: ip,
 });
 

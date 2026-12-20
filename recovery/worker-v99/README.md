@@ -21,3 +21,16 @@ Evidence boundary:
 - These files are retained strictly as deployment evidence and recovery references. They do not restore the original `package.json`, lockfile, Next.js/Vinext/TypeScript configuration, Prisma schema, migrations, generated Prisma model files, original source maps, or full static ASSETS directory. Do not treat these bundles as editable source or synthesize missing foundation from them.
 - This snapshot is not a source of secret values. It includes runtime references to environment variable names only.
 
+
+
+## UI layers verified from the v99 build
+
+The wrapper injects `OWNER_PANEL_SCRIPT` only on HTML response for `GET /owner`. That panel has four tabs: **Home, Transaksi, Audit, Sistem**. It does not have Kelola Admin, and although the wrapper exposes `GET /api/owner/access`, the access endpoint is not wired into one of those panel tabs.
+
+A separate compiled React SSR module named `ssr/_next/static/owner-view-477AG1y3.js` renders the older/fallback `Owner Activity` screen: Owner login/session checks, completed deposit/withdrawal summary, date/type/search filters, desktop transaction table and mobile cards. This is a different UI layer from the injected four-tab panel. The exact compiled module retrieved by read-only GET is archived at `ssr/owner-view-compiled.js` (16,402 bytes). It contains no secret-like patterns or environment-variable references in the inspected bundle.
+
+On a valid Owner session, the injected script creates the modern panel and hides the already-rendered `main` element; on an unauthorized session it removes the injected panel and restores the main content. This accounts for both bundles being present in the same deployment.
+
+Compatibility differences from Nexus remain: v99 panel's fourth tab is Audit rather than Kelola Admin; its pause reason is optional (max 180 characters), while Nexus requires at least five characters; and the panel does not expose an admin-management screen. Its transaction panel reads the first 50 results without visible filter/pagination controls, while the separate Owner Activity component has its own filters and pagination.
+
+The multipart deployment had 142 resources (~3.9 MB) and no source-map files. Only the Worker entry wrapper, injected panel script, and Owner Activity SSR component are archived here. The archived files are compiled evidence, not the full output set or editable project source.

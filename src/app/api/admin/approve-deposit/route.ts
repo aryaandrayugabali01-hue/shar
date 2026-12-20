@@ -1,6 +1,7 @@
 import { db, jsonResponse, errorResponse } from "@/lib/db";
 import { Decimal } from "@prisma/client/runtime/library";
-import { getCurrentAdmin, getRequestIp } from "@/lib/auth";
+import { getCurrentAdmin, getCurrentAdminUsername, getRequestIp } from "@/lib/auth";
+import { getRequestGeoMetadata } from "@/lib/request-geo";
 import { WalletService } from "@/lib/wallet-service";
 import { invalidateCache } from "@/lib/cache";
 
@@ -35,7 +36,7 @@ export async function POST(request: Request) {
       return errorResponse("Alasan penolakan maksimal 500 karakter", 400);
     }
 
-    const adminName = process.env.ADMIN_USERNAME || "admin";
+    const adminName = (await getCurrentAdminUsername(request)) || process.env.ADMIN_USERNAME || "admin";
     const now = new Date();
 
     // Use idempotency key based on transactionId + action

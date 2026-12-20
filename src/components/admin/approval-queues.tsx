@@ -217,7 +217,7 @@ function DepositQueue({ onRefresh }: { onRefresh: () => void }) {
             <div className="flex-1 min-w-0">
               <div className="flex items-center gap-2 mb-1">
                 <span className="text-sm font-semibold text-foreground">
-                  {item.user?.phone || item.userId?.slice(0, 8) || "—"}
+                  {item.user?.phone || item.userId || "—"}
                 </span>
                 <Badge className="bg-amber-500/15 text-amber-400 border-amber-500/30 text-[10px]">
                   Pending
@@ -377,7 +377,7 @@ function WithdrawQueue({ onRefresh }: { onRefresh: () => void }) {
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-2 mb-1">
               <span className="text-sm font-semibold text-foreground">
-                {item.user?.phone || item.userId?.slice(0, 8) || "—"}
+                {item.user?.phone || item.userId || "—"}
               </span>
               <Badge className="bg-amber-500/15 text-amber-400 border-amber-500/30 text-[10px]">
                 Pending
@@ -490,7 +490,7 @@ function TradeQueue({ onRefresh }: { onRefresh: () => void }) {
             <div className="flex-1 min-w-0">
               <div className="flex items-center gap-2 mb-1">
                 <span className="text-sm font-semibold text-foreground">
-                  {item.user?.phone || item.userId?.slice(0, 8) || "—"}
+                  {item.user?.phone || item.userId || "—"}
                 </span>
                 <Badge className="bg-orange-500/15 text-orange-400 border-orange-500/30 text-[10px]">
                   Trade

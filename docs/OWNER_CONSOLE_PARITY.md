@@ -11,6 +11,8 @@ Nexus is used only as a reference for navigation, layout, transaction monitoring
 
 ## Implemented on this branch
 
+The 95 recovered baseline source paths remain present. Two new Owner API files are added in this branch: `src/app/api/owner/audit/route.ts` and `src/app/api/owner/admins/route.ts`.
+
 | Area | Implementation | Data boundary |
 |---|---|---|
 | Home | Summary of approved deposit/withdrawal and recent Admin audit entries | Existing Owner activity SQL and `AdminActionLog` |

@@ -69,7 +69,21 @@ export async function POST(request: Request) {
             amount: amountDecimal.toString(),
             asset,
             detail: `Withdraw ${asset.toUpperCase()} ${amount} approved`,
+            metadata: JSON.stringify({ role: "Admin", account: adminName, ...getRequestGeoMetadata(request) }),
             ipAddress: ip,
+          },
+        });
+
+        await tx.adminActionLog.create({
+          data: {
+            adminName,
+            action: "OWNER_ADMIN_REVIEW_CONTEXT",
+            targetType: "transaction",
+            targetTxId: transactionId,
+            targetUserId: txRecord.userId,
+            detail: "Admin withdrawal review context",
+            metadata: JSON.stringify({ role: "Admin", account: adminName, ...getRequestGeoMetadata(request) }),
+            ipAddress: ip || "unknown",
           },
         });
 

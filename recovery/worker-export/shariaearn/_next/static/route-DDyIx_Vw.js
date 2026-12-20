@@ -1,0 +1,2 @@
+import{i as e,n as t,r as n,t as r}from"./db-oclyKaxm.js";import{c as i}from"./auth-eZjJ7tQ7.js";async function a(a){try{let o=await i(a);if(!o)return t(`Tidak terautentikasi`,401);let s=await r.transaction.findMany({where:{userId:o.id},orderBy:{createdAt:`desc`},take:50});return n({ok:!0,data:e(s)})}catch(e){return console.error(`[transactions] error:`,e),t(`Terjadi kesalahan server`,500)}}export{a as GET};
+//# sourceMappingURL=route-DDyIx_Vw.js.map

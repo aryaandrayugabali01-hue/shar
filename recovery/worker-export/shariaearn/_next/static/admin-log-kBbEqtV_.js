@@ -1,0 +1,2 @@
+import{t as e}from"./db-oclyKaxm.js";async function t(t){try{await e.adminActionLog.create({data:{adminName:t.adminName||process.env.ADMIN_USERNAME||`admin`,action:t.action,targetType:t.targetType??null,targetUserId:t.targetUserId??null,targetTxId:t.targetTxId??null,amount:typeof t.amount==`number`?t.amount:null,asset:t.asset??null,detail:t.detail??null,metadata:t.metadata?JSON.stringify(t.metadata):null,ipAddress:t.ipAddress??null}})}catch(e){console.error(`[admin-log] failed to write audit log:`,e)}}export{t};
+//# sourceMappingURL=admin-log-kBbEqtV_.js.map

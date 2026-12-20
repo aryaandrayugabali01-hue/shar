@@ -1,1 +1,24 @@
-# shar
+# ShariaEarn++
+
+Repository utama untuk pemulihan, pengembangan, audit, dan pemeliharaan ShariaEarn++.
+
+## Recovery baseline
+
+Struktur ini disusun dari paket ekspor Cloudflare Worker produksi yang diberikan:
+
+- `src/`: 95 file source aplikasi yang dipulihkan dari embedded source maps.
+- `recovery/worker-export/shariaearn/`: 271 file hasil ekspor Worker produksi.
+- `recovery/recovery-manifest.json`: identitas Worker, deployment referensi, dan daftar binding.
+- `recovery/recovered-source-index.json`: indeks source aplikasi yang dipulihkan.
+
+Baseline source adalah hasil pemulihan dari source map, bukan klaim salinan byte-for-byte dari Git repository lama.
+
+## Status kelengkapan
+
+Paket recovery tidak mencakup `package.json`, package lock, konfigurasi build/TypeScript, `prisma/schema.prisma`, migrations Prisma, serta seluruh aset publik yang disediakan oleh binding `ASSETS`. File-file ini harus dipulihkan atau direkonstruksi dan diuji sebelum build/deploy dinyatakan siap.
+
+## Batas produksi
+
+Import paket ini ke GitHub hanya mengubah repository. Tidak ada deployment Cloudflare dari paket ini. Worker `shariaearn`, domain `https://shariaearn.web.id`, database, binding, secrets, routing, dan konfigurasi produksi tidak disentuh.
+
+Lihat `RECOVERY_STATUS.md` dan `recovery/README_RECOVERY.md`.

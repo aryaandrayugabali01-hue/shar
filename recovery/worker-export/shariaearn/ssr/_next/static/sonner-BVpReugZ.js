@@ -1,0 +1,2 @@
+import{t as e}from"./dist-e_CVi_uc.js";import{o as t}from"../../index.js";var n=t(),r=({...t})=>(0,n.jsx)(e,{theme:`dark`,className:`toaster group`,style:{"--normal-bg":`var(--popover)`,"--normal-text":`var(--popover-foreground)`,"--normal-border":`var(--border)`},...t});export{r as Toaster};
+//# sourceMappingURL=sonner-BVpReugZ.js.map

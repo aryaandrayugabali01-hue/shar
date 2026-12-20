@@ -1,0 +1,2 @@
+import{i as e,r as t}from"./work-store-scope-DOFBwpJd.js";import"./isolate-shared-promise-B5pqVS2X.js";async function n(n){let r=t(n.params,n.rootParamNamesByPattern[n.pattern]);return e(r,()=>n.fn(n.rejectEmptyResults?{params:n.params,rejectEmptyResults:!0}:{params:n.params}))}export{n as t};
+//# sourceMappingURL=app-prerender-static-params-CikCFKiN.js.map

@@ -1,0 +1,2 @@
+import{c as e}from"./auth-eZjJ7tQ7.js";async function t(t){try{let n=await e(t);return n?new Response(JSON.stringify({ok:!0,data:n}),{status:200,headers:{"Content-Type":`application/json`}}):new Response(JSON.stringify({ok:!1,error:`Tidak terautentikasi`}),{status:401,headers:{"Content-Type":`application/json`}})}catch(e){return console.error(`[me] error:`,e),new Response(JSON.stringify({ok:!1,error:`Terjadi kesalahan server`}),{status:500,headers:{"Content-Type":`application/json`}})}}export{t as GET};
+//# sourceMappingURL=route-BuAhNMuP.js.map

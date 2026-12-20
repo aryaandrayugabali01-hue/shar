@@ -1,0 +1,2 @@
+import{i as e,n as t,r as n,t as r}from"./db-oclyKaxm.js";import{s as i}from"./auth-eZjJ7tQ7.js";async function a(a){try{if(!await i(a))return t(`Unauthorized`,401);let o=await r.newsFeed.findMany({orderBy:{createdAt:`desc`},take:30});return n({ok:!0,data:e(o)})}catch(e){return console.error(`[admin/feed GET] error:`,e),t(`Server error`,500)}}export{a as GET};
+//# sourceMappingURL=route-DIEY-9yl.js.map

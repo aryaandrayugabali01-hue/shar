@@ -1,0 +1,39 @@
+{
+  "project": "ShariaEarn++",
+  "source": "Cloudflare production Worker export",
+  "worker": "shariaearn",
+  "workerVersion": 94,
+  "versionId": "b7b62472-42bb-4e17-949a-702475831f9e",
+  "activeDeploymentId": "1d152cb5-6d5c-400e-bd1c-45d1aa029136",
+  "deploymentPercent": 100,
+  "commit": "c39628d10407dd1b4f595dcbb4d012f6d8fbad62",
+  "createdOn": "2026-11-13T13:24:55.759026Z",
+  "compatibilityDate": "2026-11-11",
+  "compatibilityFlags": [
+    "nodejs_compat"
+  ],
+  "publicAppUrl": "https://shariaearn.web.id",
+  "workerBindings": [
+    "ADMIN_PASSWORD (secret_text)",
+    "ADMIN_USERNAME (secret_text)",
+    "ASSETS (assets)",
+    "AUTH_SESSION_SECRET (secret_text)",
+    "DATABASE_URL (secret_text)",
+    "NEXT_PUBLIC_APP_URL (plain_text)",
+    "NODE_ENV (plain_text)",
+    "OWNER_PASSWORD (secret_text)",
+    "OWNER_USERNAME (secret_text)",
+    "SESSION_SECRET (secret_text)"
+  ],
+  "deploymentFiles": 271,
+  "recoveredProjectSourceFiles": 95,
+  "recoveredProjectSourceBytes": 726692,
+  "secretValuesIncluded": false,
+  "missingOriginalFiles": [
+    "Git history and refs",
+    "package.json and lockfile",
+    "build and TypeScript configuration",
+    "Prisma schema and migrations",
+    "full public/static assets from ASSETS binding"
+  ]
+}

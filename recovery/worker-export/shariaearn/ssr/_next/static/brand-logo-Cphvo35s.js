@@ -1,0 +1,2 @@
+import{o as e}from"../../index.js";var t=e();function n({alt:e=`ShariaEarn++`,className:n=`h-10 w-10 object-contain`,width:r=192,height:i=192,priority:a=!1}){return(0,t.jsx)(`img`,{src:`/logo.svg`,alt:e,width:r,height:i,className:n,loading:a?`eager`:`lazy`,decoding:`async`})}export{n as t};
+//# sourceMappingURL=brand-logo-Cphvo35s.js.map

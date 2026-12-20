@@ -1,0 +1,2 @@
+import{a as e}from"./auth-eZjJ7tQ7.js";async function t(){let t=e();return new Response(JSON.stringify({ok:!0,data:{loggedOut:!0}}),{status:200,headers:{"Content-Type":`application/json`,"Set-Cookie":t}})}export{t as POST};
+//# sourceMappingURL=route-CC-ur96w.js.map

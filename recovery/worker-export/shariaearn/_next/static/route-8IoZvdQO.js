@@ -1,0 +1,2 @@
+import{t as e}from"./owner-auth-yoDE_nsz.js";async function t(){return new Response(JSON.stringify({ok:!0,data:{loggedOut:!0}}),{status:200,headers:{"Content-Type":`application/json`,"Cache-Control":`private, no-store, max-age=0`,"Set-Cookie":e()}})}export{t as POST};
+//# sourceMappingURL=route-8IoZvdQO.js.map

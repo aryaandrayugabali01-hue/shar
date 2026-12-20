@@ -1,0 +1,2 @@
+import{i as e}from"./cache-handler-D0ZdyTFr.js";import{l as t,y as n}from"./headers-CJkKCpLj.js";function r(t,r){if(!r)return;let i={};typeof r.revalidate==`number`&&Number.isFinite(r.revalidate)&&(i.revalidate=r.revalidate),typeof r.expire==`number`&&Number.isFinite(r.expire)&&(i.expire=r.expire);let a=e(r);a!==void 0&&(i.stale=a),(i.revalidate!==void 0||i.expire!==void 0||i.stale!==void 0)&&t.set(n,JSON.stringify(i))}function i(e,n){n.length>0&&e.set(t,n.join(`,`))}export{i as n,r as t};
+//# sourceMappingURL=prerender-cache-life-header-DcWaaWGd.js.map

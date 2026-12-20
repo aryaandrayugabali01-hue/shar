@@ -1,0 +1,2 @@
+import{t as e}from"./rolldown-runtime-XKyaHtl9.js";import{n as t}from"./framework~index~layout~page~page~page-CZn8Mvte.js";var n=e((e=>{e.prerender=t().prerender}));export{n as t};
+//# sourceMappingURL=framework~index-CIPALTPu.js.map

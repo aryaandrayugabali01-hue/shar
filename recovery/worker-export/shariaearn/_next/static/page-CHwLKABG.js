@@ -1,0 +1,2 @@
+import{t as e}from"./server-DN0rg5hj.js";import{t}from"./framework~index~layout~page~page-CGZGkjDm.js";var n=e(()=>{throw Error(`Unexpectedly client reference export 'OwnerView' is called on server`)},`2ecca113ad33`,`OwnerView`),r=t(),i={title:`Owner Activity | ShariaEarn++`,description:`Monitoring aktivitas deposit dan withdrawal yang telah disetujui admin.`};function a(){return(0,r.jsx)(n,{})}export{a as default,i as metadata};
+//# sourceMappingURL=page-CHwLKABG.js.map

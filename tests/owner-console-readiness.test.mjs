@@ -43,7 +43,8 @@ test("transaction monitoring keeps filters, pagination, masking, and mobile acco
   assert.match(view, /Sebelumnya/);
   assert.match(view, /Berikutnya/);
   assert.match(view, /<details key=\{item\.id\}/);
-  assert.match(activity, /t\."status" = 'completed'/);
+  assert.match(activity, /t\."status" IN \('pending', 'completed'\)/);
+  assert.match(activity, /WHERE "status" = 'completed'/);
   assert.match(activity, /RIGHT\(p\.user_phone, 4\)/);
   assert.match(activity, /RIGHT\(p\."accountNumber", 4\)/);
 });
@@ -51,7 +52,7 @@ test("transaction monitoring keeps filters, pagination, masking, and mobile acco
 test("completed deposit and withdrawal proofs use the protected Owner proof endpoint", () => {
   assert.match(proof, /isOwner\(request\)/);
   assert.match(proof, /transaction\.findUnique/);
-  assert.match(proof, /transaction\.status !== "completed"/);
+  assert.match(proof, /transaction\.status !== "pending" && transaction\.status !== "completed"/);
   assert.match(proof, /transaction\.type !== "deposit"/);
   assert.match(proof, /transaction\.type !== "withdraw"/);
   assert.match(proof, /proofUrl: transaction\.proofUrl/);

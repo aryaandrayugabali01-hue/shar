@@ -73,3 +73,21 @@ Dengan demikian, pernyataan v94 bahwa tidak ada kontrol pause/resume di source y
 7. Review dan approve PR sebelum tindakan produksi apa pun.
 
 Branch ini adalah review candidate; bukan release produksi. PR tetap draft dan belum merge.
+
+
+## Pembedaan dua lapisan Owner pada Worker v99
+
+Pemeriksaan langsung atas multipart Worker v99 menemukan dua bagian yang berbeda. Keduanya tidak boleh digabung sebagai satu halaman:
+
+1. **Panel modern yang disisipkan Worker pada route `GET /owner`.** Wrapper memanggil `htmlWithScript(response, OWNER_PANEL_SCRIPT)` khusus untuk path `/owner`. Panel yang disisipkan mempunyai empat tab: **Home, Transaksi, Audit, Sistem**. Home membaca ringkasan `/api/owner/activity` dan status `/api/owner/control`; Transaksi membaca `/api/owner/monitor?limit=50&offset=0`; Audit membaca `/api/owner/audit?limit=100&offset=0`; Sistem membaca dan mengubah `/api/owner/control`. Tidak ada tab Kelola Admin dan tidak ada UI akses/login pada panel itu. `GET /api/owner/access` memang tersedia di wrapper, tetapi tidak digunakan oleh empat tab panel.
+2. **Komponen React SSR `Owner Activity`.** Bundle `ssr/_next/static/owner-view-477AG1y3.js` adalah layar Owner Activity terpisah yang memeriksa sesi, menampilkan ringkasan deposit/withdrawal selesai, serta tabel desktop dan kartu mobile untuk aktivitas. Ini bukan panel empat-tab. Bundle hasil build tersebut disimpan sebagai `recovery/worker-v99/ssr/owner-view-compiled.js` untuk bukti pembanding.
+
+Ketika sesi Owner valid, script yang disisipkan membuat panel modern dan menyembunyikan elemen `main` yang sudah dirender. Ketika sesi tidak valid/401, script menghapus panel dan memulihkan tampilan utama. Ini menjelaskan mengapa bundle React Owner Activity dan panel modern hadir bersamaan dalam artefak v99.
+
+Perbedaan yang relevan terhadap Nexus:
+- Nexus Owner mempunyai tab `Kelola Admin`; panel modern v99 justru memakai tab `Audit` dan tidak menyediakan UI CRUD Admin.
+- Panel v99 menampilkan lokasi User/reviewer dengan data konteks yang dicatat pada `AdminActionLog.metadata`, sedangkan source branch saat ini belum menghubungkan data tersebut.
+- Form catatan pause pada panel v99 bersifat opsional dan maksimum 180 karakter; Nexus mensyaratkan alasan minimal lima karakter. Ini bukan perilaku identik.
+- Panel transaksi v99 mengambil 50 transaksi pertama pada permintaan yang tercatat; tidak ditemukan kontrol filter atau pagination di panel modern ini. Komponen React Owner Activity yang mendasarinya mempunyai filter dan pagination terpisah.
+
+Karena itu v99 adalah bukti kemampuan deployment, bukan bukti bahwa semua fitur Nexus sudah lengkap di produksi atau bahwa source branch sekarang identik dengannya. Implementasi branch review tetap mengikuti struktur referensi Nexus; fitur yang belum dapat dihubungkan ke source/schema yang dipulihkan tetap ditandai partial atau blocked.

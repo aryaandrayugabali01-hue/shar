@@ -29,7 +29,7 @@ export async function GET(request: Request): Promise<Response> {
     if (!(await isOwner(request))) return json({ ok: false, error: "Unauthorized" }, 401);
 
     const rows = await db.adminActionLog.findMany({
-      where: { action: { in: ["USER_LOGIN_SUCCESS", "ADMIN_LOGIN_SUCCESS"] } },
+      where: { action: { in: ["USER_LOGIN_SUCCESS", "ADMIN_LOGIN_SUCCESS", "admin_login"] } },
       orderBy: { createdAt: "desc" },
       take: 100,
       select: {
@@ -51,7 +51,7 @@ export async function GET(request: Request): Promise<Response> {
 
       return {
         id: row.id,
-        role: row.action === "ADMIN_LOGIN_SUCCESS" ? "Admin" : "User",
+        role: row.action === "ADMIN_LOGIN_SUCCESS" || row.action === "admin_login" ? "Admin" : "User",
         account: typeof metadata.account === "string" ? metadata.account : row.adminName,
         ipAddress: row.ipAddress || "unknown",
         city,

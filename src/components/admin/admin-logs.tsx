@@ -263,8 +263,13 @@ export function AdminLogs({ defaultType }: { defaultType?: string }) {
                     : `${item.amount.toLocaleString("id-ID", { maximumFractionDigits: 8 })} ${item.asset?.toUpperCase() || "ASET TIDAK DIKETAHUI"}`}
                 </p>
                 <div className="flex flex-wrap gap-x-3 gap-y-0.5 text-[11px] text-muted-foreground mt-0.5">
-                  {item.bank && <span>🏦 {item.bank}</span>}
-                  {item.accountNumber && <span>Rekening {item.accountNumber}</span>}
+                  {(item.bank || item.user?.bank) && <span>🏦 {item.bank || item.user?.bank}</span>}
+                  {(item.accountNumber || item.user?.accountNumber) && (
+                    <span>Rekening {item.accountNumber || item.user?.accountNumber}</span>
+                  )}
+                  {(item.accountName || item.user?.accountName) && (
+                    <span>Nama rekening {item.accountName || item.user?.accountName}</span>
+                  )}
                   <span>{fmtDate(item.createdAt)}</span>
                   {item.reviewedBy && <span>oleh {item.reviewedBy}</span>}
                 </div>

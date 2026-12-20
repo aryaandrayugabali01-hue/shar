@@ -64,7 +64,7 @@ Dengan demikian, pernyataan v94 bahwa tidak ada kontrol pause/resume di source y
 
 ## Blocker dan gate sebelum merge/deploy
 
-1. Pulihkan package manifest, lockfile, konfigurasi Next.js/Vinext/TypeScript, Prisma schema, migration, generated Prisma models, dan static assets dari sumber otoritatif.
+1. Pulihkan package manifest, lockfile, konfigurasi Next.js/Vinext/TypeScript, SQL migration asli, generated Prisma `enums/models`, dan static assets dari sumber otoritatif. Prisma schema sudah dipulihkan dari bundle v94/v99 dan disimpan di `prisma/schema.prisma`.
 2. Rekonsiliasi perbedaan source v94 dengan Worker v99, termasuk daftar Admin credential binding.
 3. Adaptasikan kontrol pause/resume v99 dan bukti User/reviewer ke source branch, lalu uji enforcement terhadap halaman dan API User/Admin. Jangan hanya menambahkan tombol UI.
 4. Tentukan apakah dynamic Admin management Nexus sesuai dengan model autentikasi ShariaEarn++; current source menggunakan static Worker Secrets dan tidak setara dengan tabel Admin Nexus.

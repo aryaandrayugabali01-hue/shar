@@ -10,7 +10,7 @@ Work branch: `recovery/owner-console-nexus-parity`
 The supplied ZIP `ShariaEarn_Production_Recovery_c39628d (1).zip` was checked against its recovery index and CRC. Its original recovered baseline contains:
 - 95 application source paths under `src/`.
 - 271 Worker export files under `recovery/worker-export/shariaearn/`.
-- Additional recovery indexes, manifest and documentation; 373 ZIP entries in the supplied file.
+- Additional recovery indexes, manifest and documentation; 369 ZIP entries in the supplied file; 3 supporting files are the recovery README, manifest, and source index.
 
 The review branch retains all 95 baseline source paths and all 271 Worker export files. Two additional Owner API source files are added by this branch, making 97 files under `src/`. The verifier explicitly checks the baseline 95 source paths and the 271 Worker export files.
 
@@ -37,19 +37,46 @@ The wrapper confirms the deployed endpoints `/api/owner/control`, `/api/owner/ac
 
 These are compiled deployment artifacts, not a full source repository. They do not restore original source maps or exact package metadata, and do not establish the complete DDL or migration history. Do not use these output bundles as a substitute for the original editable source or schema.
 
+
+
+## 3A. Exact Prisma schema recovered from v94 and v99
+
+The original schema is now recovered, not inferred. The ZIP's v94 Worker export contains `deployment/shariaearn/_next/static/db-oclyKaxm.js`, whose Prisma Client metadata embeds the complete `inlineSchema`. The same 5,641-byte schema was independently extracted from the currently deployed v99 `db-oclyKaxm.js` bundle. Both byte sequences have the same SHA-256:
+
+`2a96ce4dee39b443084fddd78918b9d93a2f381d553bbfbd1fa024b6efaaff10`
+
+The exact file is restored at `prisma/schema.prisma`. The v99 evidence copy is retained at `recovery/worker-v99/prisma/schema.prisma`.
+
+Generated-client metadata embedded beside the schema records:
+- Prisma Client: `6.19.3`
+- Engine: `c2990dca591cba766e3b7ef5d9e8a84796e47ab7`
+- Generator: `prisma-client`
+- Output: `../src/generated/prisma`
+- Engine type: `client`; runtime: `cloudflare`; module format: `esm`
+- Datasource: PostgreSQL; `DATABASE_URL` and `DIRECT_URL` environment references
+- Original schema path in generated-client metadata: `/home/runner/work/s/s/prisma/schema.prisma`
+
+The schema defines these ten Prisma models: `User`, `Wallet`, `WalletLedger`, `Transaction`, `AdminSettings`, `NewsFeed`, `AdminActionLog`, `UserNotification`, `IdempotencyKey`, and `InvestmentAgreement`. The inline schema hash is identical in v94 and v99, so this recovery is anchored to both the supplied archive and the later deployed build.
+
+## 3B. Current Neon schema comparison (read-only)
+
+Neon introspection returned 13 public tables: the ten mapped application model tables, `OwnerAuditEvent`, `TransactionStatusHistory`, and `_prisma_migrations`. The first two are not declared in the embedded schema; they are recorded as current-database additions whose origin is not established by the archived Prisma schema. They are not appended to `prisma/schema.prisma`.
+
+The migration ledger contains one successful entry, `20261112070000_init_shariaearn`, with checksum `fb53f03b543f0165033df3d853edc6247f6fedb9863bc9790007d2d9d6eb3fed`. Its SQL file is still unavailable. The checksum and live catalog do not reconstruct the original migration source/history.
+
 ## 4. Missing original foundation (still blocking reproducible build)
 
 The supplied recovery archives and current repository tree do not include:
 - `package.json` or a package lockfile.
 - Original Next.js/Vinext build configuration and TypeScript configuration.
-- `prisma/schema.prisma` and original Prisma migrations.
+- Original Prisma SQL migrations.
 - Generated Prisma `enums` and `models` modules referenced by the recovered generated client.
 - The complete public/static asset set served through the Worker `ASSETS` binding.
 - Original Git history and refs.
 
-The generated Prisma client is incomplete: `src/generated/prisma/client.ts` imports `./enums`, while generated internal class/namespace files import `../models`; those modules are absent from the recovered tree.
+The generated Prisma client is still incomplete: `src/generated/prisma/client.ts` imports `./enums`, while generated internal class/namespace files import `../models`; those modules are absent from the recovered tree.
 
-The current v99 Worker wrapper uses model delegates/fields such as `AdminSettings.isGlobalFrozen`, but the exact original Prisma schema and migrations remain unavailable. The model/field names visible in compiled query code do not reconstruct migration history, indexes, constraints, relations, or build dependencies safely.
+The original Prisma schema has now been recovered byte-identically from the v94 export bundle and independently matched to the v99 bundle; see Section 3A. Original SQL migrations, generated Prisma `enums/models` files, and exact package/build configuration remain unavailable.
 
 ## 5. Validation status
 

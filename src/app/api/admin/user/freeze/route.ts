@@ -1,5 +1,6 @@
 import { db, jsonResponse, errorResponse } from "@/lib/db";
-import { getCurrentAdmin, getRequestIp } from "@/lib/auth";
+import { getCurrentAdmin, getCurrentAdminUsername, getRequestIp } from "@/lib/auth";
+import { getRequestGeoMetadata } from "@/lib/request-geo";
 import { invalidateCache } from "@/lib/cache";
 
 export async function POST(request: Request) {
@@ -22,7 +23,7 @@ export async function POST(request: Request) {
       return errorResponse("userId dan freeze boolean wajib diisi dengan format valid", 400);
     }
 
-    const adminName = process.env.ADMIN_USERNAME || "admin";
+    const adminName = (await getCurrentAdminUsername(request)) || process.env.ADMIN_USERNAME || "admin";
     const user = await db.$transaction(async (tx) => {
       const updated = await tx.user.update({
         where: { id: userId },

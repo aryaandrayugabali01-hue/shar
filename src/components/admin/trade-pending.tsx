@@ -129,7 +129,7 @@ function TradeCard({
         <div className="flex-1 min-w-0 space-y-1.5">
           <div className="flex items-center gap-2 flex-wrap">
             <span className="text-base font-bold text-foreground">
-              {item.user?.phone || item.userId?.slice(0, 8) || "—"}
+              {item.user?.phone || item.userId || "—"}
             </span>
             <Badge className="bg-orange-500/15 text-orange-400 border-orange-500/30 text-[10px]">
               Pending

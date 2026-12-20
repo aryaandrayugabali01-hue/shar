@@ -18,7 +18,7 @@ Arsip: `ShariaEarn_Production_Recovery_c39628d (1).zip`
 2. Konfigurasi build dan TypeScript.
 3. SQL migration Prisma asli. `prisma/schema.prisma` telah dipulihkan dari inline schema Prisma Client pada Worker v94 dan diverifikasi byte-identik dengan Worker v99.
 4. Seluruh file static/public dari binding `ASSETS`.
-5. Git history dan refs dari repository lama.
+5. Git history dan refs dari repository lama tidak tersedia; pemulihan dilanjutkan dari ZIP recovery, Worker v99 read-only, dan bukti schema Neon tanpa menjadikan repository lama sebagai prasyarat.
 
 ## Status generated Prisma modules
 
@@ -34,4 +34,4 @@ Paket ini tidak menjalankan perintah Cloudflare. Tidak ada perubahan terhadap Wo
 
 ## Pekerjaan Owner Console (branch review)
 
-Branch `recovery/owner-console-nexus-parity` berisi implementasi navigasi Owner empat bagian dan endpoint read-only untuk audit Admin serta status konfigurasi dua slot Admin. Fitur manajemen Admin dinamis dan pause/resume belum terhubung pada source branch. Prisma schema kini dipulihkan dari bundle produksi, tetapi SQL migration historis dan jalur autentikasi/persistensi yang dapat diuji ulang masih belum lengkap. Lihat `docs/OWNER_CONSOLE_PARITY.md` dan `docs/FOUNDATION_RECOVERY.md`.
+Branch `recovery/owner-console-nexus-parity` berisi navigasi Owner empat bagian, ringkasan Home, filter/pencarian/pagination transaksi, metadata IP/lokasi User dan Admin dari `AdminActionLog`, endpoint bukti untuk transaksi completed deposit/withdrawal, audit log, riwayat login, status slot kredensial Admin, serta kontrol flag Pause/Resume. Total `src/` menjadi 100 file (95 baseline + lima route API Owner tambahan). Sebelas static contract tests disiapkan, tetapi belum dijalankan pada head terbaru. Dynamic Admin CRUD tidak diimplementasikan karena source autentikasi menggunakan Worker Secrets statis dan belum tersedia model sesi/akun Admin terpisah. Efek flag Pause terhadap seluruh alur aplikasi masih menunggu runtime validation non-production. Hanya Owner view/API dan dokumen verifikasi yang menjadi target perubahan; halaman User/Admin ShariaEarn tetap di luar cakupan, dan Nexus tetap read-only. Lihat `docs/OWNER_CONSOLE_PARITY.md` dan `docs/FOUNDATION_RECOVERY.md`.

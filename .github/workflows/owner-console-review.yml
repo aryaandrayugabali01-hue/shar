@@ -1,4 +1,4 @@
-name: Owner Console branch verification
+name: Owner Console branch verification (baseline-preserving)
 
 on:
   push:

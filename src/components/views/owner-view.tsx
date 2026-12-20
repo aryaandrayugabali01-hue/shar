@@ -848,7 +848,12 @@ export function OwnerView() {
               {activity?.items.slice(0, 5).map((item) => (
                 <div key={item.id} className="flex items-center justify-between gap-3 border-b border-border py-3 last:border-0">
                   <div className="min-w-0">
-                    <p className="text-xs font-semibold">{item.type === "deposit" ? "Deposit" : "Withdrawal"}</p>
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <p className="text-xs font-semibold">{item.type === "deposit" ? "Deposit" : "Withdrawal"}</p>
+                      <span className={"rounded-full px-2 py-0.5 text-[9px] font-semibold " + (item.status === "pending" ? "bg-amber-500/10 text-amber-300" : "bg-emerald-500/10 text-emerald-400")}>
+                        {item.status === "pending" ? "Pending" : "Completed"}
+                      </span>
+                    </div>
                     <p className="mt-1 truncate text-[10px] text-muted-foreground">{item.userPhone || "Pengguna"} · {formatDate(item.reviewedAt || item.createdAt)}</p>
                   </div>
                   <p className="shrink-0 text-xs font-bold tabular-nums">{formatAmount(item)}</p>
@@ -856,7 +861,7 @@ export function OwnerView() {
               ))}
               {(!activity || activity.items.length === 0) && (
                 <p className="py-7 text-center text-xs text-muted-foreground">
-                  {loading ? "Memuat transaksi..." : "Belum ada transaksi disetujui."}
+                  {loading ? "Memuat transaksi..." : "Belum ada transaksi."}
                 </p>
               )}
               {activityError && <p role="alert" className="mt-2 text-xs text-red-300">{activityError}</p>}
@@ -961,7 +966,7 @@ export function OwnerView() {
                         <th className="px-3 py-3 font-medium">IP Admin</th>
                         <th className="px-3 py-3 font-medium">Lokasi Admin</th>
                         <th className="px-3 py-3 font-medium">Diproses oleh</th>
-                        <th className="px-3 py-3 font-medium">Waktu tindakan</th>
+                        <th className="px-3 py-3 font-medium">Waktu transaksi / review</th>
                         <th className="px-3 py-3 font-medium">Rekening</th>
                         <th className="px-3 py-3 font-medium">Bukti</th>
                       </tr>
@@ -984,8 +989,8 @@ export function OwnerView() {
                           <td className="px-3 py-3">{item.userPhone || "—"}</td>
                           <td className="px-3 py-3">{item.userIp || "Belum tercatat"}</td>
                           <td className="px-3 py-3">{formatLocation(item.userCity, item.userRegion, item.userCountry)}</td>
-                          <td className="px-3 py-3">{item.reviewerIp || "Belum tercatat"}</td>
-                          <td className="px-3 py-3">{formatLocation(item.reviewerCity, item.reviewerRegion, item.reviewerCountry)}</td>
+                          <td className="px-3 py-3">{item.status === "pending" ? "Menunggu Admin" : item.reviewerIp || "Belum tercatat"}</td>
+                          <td className="px-3 py-3">{item.status === "pending" ? "Menunggu Admin" : formatLocation(item.reviewerCity, item.reviewerRegion, item.reviewerCountry)}</td>
                           <td className="px-3 py-3">{item.reviewedBy || "Belum diproses"}</td>
                           <td className="px-3 py-3">{formatDate(item.reviewedAt || item.createdAt)}</td>
                           <td className="px-3 py-3">{item.bank || "—"} {item.accountNumber || ""}</td>
@@ -1021,8 +1026,8 @@ export function OwnerView() {
                       <div className="grid grid-cols-2 gap-3 border-t border-border px-3 py-3 text-xs">
                         <div><p className="text-muted-foreground">IP User</p><p className="mt-1 font-medium break-all">{item.userIp || "Belum tercatat"}</p></div>
                         <div><p className="text-muted-foreground">Lokasi User</p><p className="mt-1 font-medium">{formatLocation(item.userCity, item.userRegion, item.userCountry)}</p></div>
-                        <div><p className="text-muted-foreground">IP Admin</p><p className="mt-1 font-medium break-all">{item.reviewerIp || "Belum tercatat"}</p></div>
-                        <div><p className="text-muted-foreground">Lokasi Admin</p><p className="mt-1 font-medium">{formatLocation(item.reviewerCity, item.reviewerRegion, item.reviewerCountry)}</p></div>
+                        <div><p className="text-muted-foreground">IP Admin</p><p className="mt-1 font-medium break-all">{item.status === "pending" ? "Menunggu Admin" : item.reviewerIp || "Belum tercatat"}</p></div>
+                        <div><p className="text-muted-foreground">Lokasi Admin</p><p className="mt-1 font-medium">{item.status === "pending" ? "Menunggu Admin" : formatLocation(item.reviewerCity, item.reviewerRegion, item.reviewerCountry)}</p></div>
                         <div><p className="text-muted-foreground">Diproses oleh</p><p className="mt-1 font-medium">{item.reviewedBy || "Belum diproses"}</p></div>
                         <div><p className="text-muted-foreground">Tanggal dibuat</p><p className="mt-1 font-medium">{formatDate(item.createdAt)}</p></div>
                         <div className="col-span-2"><p className="text-muted-foreground">Rekening</p><p className="mt-1 font-medium">{item.bank || "—"} {item.accountNumber || ""}</p></div>

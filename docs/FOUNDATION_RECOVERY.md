@@ -104,7 +104,7 @@ The passing recovery checks validate the preserved paths, export inventory and s
 
 ## 7. Completion condition
 
-The recoverable portion is preserved and documented, but **full foundation recovery and reproducible build are not complete**. To finish those items, the original package/build files, Prisma schema/migrations/generated model output and public assets must be obtained from an authoritative source such as the original repository history, deployment workspace, or retained project archive. No missing configuration, schema, or migration has been fabricated.
+The recoverable portion is preserved and documented, but **full foundation recovery and reproducible build are not complete**. The exact Prisma schema is already restored at `prisma/schema.prisma` and matches the v94/v99 inline schema SHA-256. Remaining required artifacts are the original package manifest/lockfile, Next.js/Vinext/TypeScript build configuration, original SQL migration, generated Prisma `enums.ts` and `models/` modules, and the static assets served by the `ASSETS` binding. The Prisma CLI 6.19.3 was not available in the local runtime, and the temporary branch-only workflow could not be triggered because `main` has no existing GitHub Actions workflow; that temporary workflow was removed without altering `main`. The public asset URLs could not be fetched through the available Cloudflare/web read-only paths. No generated module, configuration, or migration was fabricated.
 
 
 ## 5A. Read-only Neon database evidence

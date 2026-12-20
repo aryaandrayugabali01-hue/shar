@@ -75,6 +75,19 @@ type OwnerAdminSlot = {
   configurationState: "ready" | "incomplete" | "missing";
 };
 
+type OwnerAccessLog = {
+  id: string;
+  role: "Admin" | "User";
+  account: string | null;
+  ipAddress: string;
+  city: string | null;
+  region: string | null;
+  country: string | null;
+  location: string;
+  timezone: string | null;
+  createdAt: string;
+};
+
 type OwnerProof = { url: string; title: string };
 
 const OWNER_NAV = [
@@ -223,6 +236,17 @@ export function OwnerView() {
   const [adminSlots, setAdminSlots] = useState<OwnerAdminSlot[]>([]);
   const [adminsLoading, setAdminsLoading] = useState(false);
   const [adminsError, setAdminsError] = useState("");
+
+  const [accessItems, setAccessItems] = useState<OwnerAccessLog[]>([]);
+  const [accessLoading, setAccessLoading] = useState(false);
+  const [accessError, setAccessError] = useState("");
+
+  const [controlPaused, setControlPaused] = useState<boolean | null>(null);
+  const [controlLoading, setControlLoading] = useState(false);
+  const [controlSaving, setControlSaving] = useState(false);
+  const [controlReason, setControlReason] = useState("");
+  const [controlError, setControlError] = useState("");
+  const [controlMessage, setControlMessage] = useState("");
   const [proof, setProof] = useState<OwnerProof | null>(null);
   const [logoutError, setLogoutError] = useState("");
 
@@ -325,6 +349,105 @@ export function OwnerView() {
     }
   }, []);
 
+  const loadAccess = useCallback(async () => {
+    setAccessLoading(true);
+    setAccessError("");
+    try {
+      const response = await fetchOwner(
+        "/api/owner/access",
+        { credentials: "include", cache: "no-store" },
+        15000
+      );
+      if (response.status === 401) {
+        setAuthenticated(false);
+        setAccessItems([]);
+        return;
+      }
+      const body = await readOwnerJson<{ ok?: boolean; logs?: OwnerAccessLog[]; error?: string }>(
+        response,
+        "Memuat riwayat akses"
+      );
+      if (!response.ok || !body.ok || !Array.isArray(body.logs)) {
+        throw new Error(body.error || "Riwayat akses belum dapat dimuat.");
+      }
+      setAccessItems(body.logs);
+    } catch (cause) {
+      setAccessError(cause instanceof Error ? cause.message : "Gagal memuat riwayat akses.");
+    } finally {
+      setAccessLoading(false);
+    }
+  }, []);
+
+  const loadControl = useCallback(async () => {
+    setControlLoading(true);
+    setControlError("");
+    try {
+      const response = await fetchOwner(
+        "/api/owner/control",
+        { credentials: "include", cache: "no-store" },
+        12000
+      );
+      if (response.status === 401) {
+        setAuthenticated(false);
+        setControlPaused(null);
+        return;
+      }
+      const body = await readOwnerJson<{ ok?: boolean; paused?: boolean; error?: string }>(
+        response,
+        "Memeriksa status kontrol sistem"
+      );
+      if (!response.ok || !body.ok || typeof body.paused !== "boolean") {
+        throw new Error(body.error || "Status kontrol sistem belum dapat dibaca.");
+      }
+      setControlPaused(body.paused);
+    } catch (cause) {
+      setControlError(cause instanceof Error ? cause.message : "Gagal memeriksa status kontrol sistem.");
+    } finally {
+      setControlLoading(false);
+    }
+  }, []);
+
+  const handleSystemControl = async (nextPaused: boolean) => {
+    const action = nextPaused ? "Pause" : "Resume";
+    const confirmation = nextPaused
+      ? "Jeda aplikasi melalui kontrol Owner?"
+      : "Aktifkan kembali aplikasi melalui kontrol Owner?";
+    if (!window.confirm(confirmation)) return;
+
+    setControlSaving(true);
+    setControlError("");
+    setControlMessage("");
+    try {
+      const response = await fetchOwner("/api/owner/control", {
+        method: "POST",
+        credentials: "include",
+        cache: "no-store",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ paused: nextPaused, reason: controlReason }),
+      }, 15000);
+      if (response.status === 401) {
+        setAuthenticated(false);
+        setControlPaused(null);
+        return;
+      }
+      const body = await readOwnerJson<{ ok?: boolean; paused?: boolean; error?: string }>(
+        response,
+        action + " aplikasi"
+      );
+      if (!response.ok || !body.ok || typeof body.paused !== "boolean") {
+        throw new Error(body.error || action + " aplikasi gagal.");
+      }
+      setControlPaused(body.paused);
+      setControlReason("");
+      setControlMessage(body.paused ? "Status Pause tersimpan." : "Status Resume tersimpan.");
+      void loadAudit();
+    } catch (cause) {
+      setControlError(cause instanceof Error ? cause.message : action + " aplikasi gagal.");
+    } finally {
+      setControlSaving(false);
+    }
+  };
+
   useEffect(() => {
     let active = true;
     fetchOwner("/api/owner/login", {
@@ -357,8 +480,12 @@ export function OwnerView() {
 
   useEffect(() => {
     if (authenticated && activeTab === "home") void loadAudit();
-    if (authenticated && activeTab === "admins") void loadAdmins();
-  }, [authenticated, activeTab, loadAudit, loadAdmins]);
+    if (authenticated && activeTab === "admins") {
+      void loadAdmins();
+      void loadAccess();
+    }
+    if (authenticated && activeTab === "system") void loadControl();
+  }, [authenticated, activeTab, loadAudit, loadAdmins, loadAccess, loadControl]);
 
   useEffect(() => {
     if (!proof) return;
@@ -403,6 +530,9 @@ export function OwnerView() {
       setActivity(null);
       setAuditItems([]);
       setAdminSlots([]);
+      setAccessItems([]);
+      setControlPaused(null);
+      setControlReason("");
       setPassword("");
       setUsername("");
       setProof(null);
@@ -845,11 +975,11 @@ export function OwnerView() {
           <section className="space-y-4">
             <div>
               <h2 className="text-lg font-bold">Kelola Admin</h2>
-              <p className="mt-1 text-xs text-muted-foreground">Pemeriksaan status konfigurasi akun Admin yang sudah tersedia.</p>
+              <p className="mt-1 text-xs text-muted-foreground">Konfigurasi kredensial statis dan riwayat login yang tercatat.</p>
             </div>
             {adminsError && <p role="alert" className="rounded-lg border border-red-500/30 bg-red-500/10 p-3 text-xs text-red-300">{adminsError}</p>}
             {adminsLoading ? (
-              <div className="flex items-center justify-center gap-2 py-10 text-sm text-muted-foreground"><RefreshCw className="h-4 w-4 animate-spin" /> Memeriksa konfigurasi...</div>
+              <div className="flex items-center justify-center gap-2 py-8 text-sm text-muted-foreground"><RefreshCw className="h-4 w-4 animate-spin" /> Memeriksa konfigurasi...</div>
             ) : (
               <div className="grid gap-3 sm:grid-cols-2">
                 {adminSlots.map((slot) => (
@@ -875,12 +1005,46 @@ export function OwnerView() {
               <div className="flex items-start gap-3">
                 <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 text-amber-300" />
                 <div>
-                  <h3 className="text-sm font-semibold">Pengelolaan kredensial belum tersedia di portal</h3>
+                  <h3 className="text-sm font-semibold">Pengelolaan akun Admin dinamis belum tersedia</h3>
                   <p className="mt-1 text-xs leading-5 text-muted-foreground">
-                    Paket source recovery v94 memuat dua pasangan kredensial Admin statis. Metadata Worker live v99 yang diperiksa pada 20 Desember 2026 hanya mencantumkan satu pasangan ADMIN_USERNAME/ADMIN_PASSWORD. Portal ini hanya memeriksa kelengkapan konfigurasi pada source branch dan tidak dapat menyimpulkan seluruh akun Admin yang aktif di Worker live. Pembuatan dan penonaktifan akun Admin dinamis seperti pada Nexus memerlukan model akun dan sesi tersendiri yang belum tersedia di source ShariaEarn++ yang dipulihkan.
+                    Source ShariaEarn yang dipulihkan menggunakan pasangan kredensial dari konfigurasi Worker. Belum ada model akun Admin dan sesi terpisah untuk membuat, menonaktifkan, serta mencabut sesi seperti pada Nexus. Panel ini tidak mengubah secret atau kredensial.
                   </p>
                 </div>
               </div>
+            </div>
+
+            <div className="rounded-2xl border border-border bg-card p-4">
+              <div className="flex items-center justify-between gap-3">
+                <div>
+                  <h3 className="text-sm font-semibold">Riwayat akses login</h3>
+                  <p className="mt-1 text-[11px] text-muted-foreground">Maksimal 100 login sukses terakhir yang sudah tercatat.</p>
+                </div>
+                <button type="button" onClick={() => void loadAccess()} disabled={accessLoading} className="rounded-lg border border-border px-3 py-2 text-xs disabled:opacity-50">
+                  {accessLoading ? "Memuat..." : "Refresh"}
+                </button>
+              </div>
+              {accessError && <p role="alert" className="mt-3 rounded-lg border border-red-500/30 bg-red-500/10 p-3 text-xs text-red-300">{accessError}</p>}
+              {accessLoading ? (
+                <p className="py-6 text-center text-xs text-muted-foreground">Memuat riwayat akses...</p>
+              ) : accessItems.length ? (
+                <div className="mt-3 space-y-2">
+                  {accessItems.map((item) => (
+                    <article key={item.id} className="rounded-xl border border-border px-3 py-3">
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="min-w-0">
+                          <p className="truncate text-xs font-semibold">{item.account || item.role}</p>
+                          <p className="mt-1 text-[10px] text-muted-foreground">{item.role} · {formatDate(item.createdAt)}</p>
+                        </div>
+                        <span className="rounded-full bg-emerald-500/10 px-2 py-1 text-[10px] font-semibold text-emerald-400">Login sukses</span>
+                      </div>
+                      <p className="mt-2 text-[10px] text-muted-foreground">{item.location} · {item.ipAddress}</p>
+                      {item.timezone && <p className="mt-1 text-[10px] text-muted-foreground">{item.timezone}</p>}
+                    </article>
+                  ))}
+                </div>
+              ) : (
+                <p className="py-6 text-center text-xs text-muted-foreground">Belum ada catatan login sukses yang tersedia.</p>
+              )}
             </div>
           </section>
         )}
@@ -889,26 +1053,55 @@ export function OwnerView() {
           <section className="space-y-4">
             <div>
               <h2 className="text-lg font-bold">Kontrol Sistem</h2>
-              <p className="mt-1 text-xs text-muted-foreground">Status kesiapan kontrol operasional aplikasi.</p>
+              <p className="mt-1 text-xs text-muted-foreground">Kontrol flag Pause / Resume berdasarkan AdminSettings.isGlobalFrozen.</p>
+            </div>
+            {controlError && <p role="alert" className="rounded-lg border border-red-500/30 bg-red-500/10 p-3 text-xs text-red-300">{controlError}</p>}
+            {controlMessage && <p role="status" className="rounded-lg border border-emerald-500/25 bg-emerald-500/5 p-3 text-xs text-emerald-300">{controlMessage}</p>}
+            <div className="rounded-2xl border border-border bg-card p-4">
+              <div className="flex items-center justify-between gap-3">
+                <h3 className="text-sm font-semibold">Status kontrol aplikasi</h3>
+                <button type="button" onClick={() => void loadControl()} disabled={controlLoading || controlSaving} className="rounded-lg border border-border px-3 py-2 text-xs disabled:opacity-50">Refresh</button>
+              </div>
+              {controlLoading ? (
+                <div className="flex items-center gap-2 py-8 text-xs text-muted-foreground"><RefreshCw className="h-4 w-4 animate-spin" /> Membaca status...</div>
+              ) : controlPaused === null ? (
+                <p className="py-8 text-center text-xs text-muted-foreground">Status belum dapat dipastikan.</p>
+              ) : (
+                <>
+                  <div className="mt-4 flex items-center gap-3">
+                    {controlPaused ? <ShieldAlert className="h-6 w-6 text-amber-300" /> : <ShieldCheck className="h-6 w-6 text-emerald-400" />}
+                    <div>
+                      <p className="text-sm font-bold">{controlPaused ? "Flag Pause aktif" : "Flag Pause nonaktif"}</p>
+                      <p className="mt-1 text-[10px] text-muted-foreground">Nilai yang tersimpan: {String(controlPaused)}</p>
+                    </div>
+                  </div>
+                  {!controlPaused && (
+                    <label className="mt-4 block text-xs font-medium">
+                      Alasan Pause (opsional, maksimal 180 karakter)
+                      <input
+                        value={controlReason}
+                        onChange={(event) => setControlReason(event.target.value.slice(0, 180))}
+                        maxLength={180}
+                        className="mt-2 w-full rounded-lg border border-border bg-background px-3 py-2 text-sm"
+                        placeholder="Tulis alasan jika diperlukan"
+                      />
+                    </label>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => void handleSystemControl(!controlPaused)}
+                    disabled={controlSaving || controlLoading}
+                    className={"mt-4 w-full rounded-xl px-4 py-3 text-sm font-semibold disabled:opacity-50 " +
+                      (controlPaused ? "bg-emerald-600 text-white" : "bg-amber-600 text-white")}
+                  >
+                    {controlSaving ? "Menyimpan..." : controlPaused ? "Resume aplikasi" : "Pause aplikasi"}
+                  </button>
+                </>
+              )}
             </div>
             <div className="rounded-2xl border border-amber-500/25 bg-amber-500/5 p-4">
-              <div className="flex items-start gap-3">
-                <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 text-amber-300" />
-                <div>
-                  <h3 className="text-sm font-semibold">Kontrol Pause / Resume belum terhubung pada branch</h3>
-                  <p className="mt-1 text-xs leading-5 text-muted-foreground">
-                    Worker produksi ShariaEarn++ v99 yang diperiksa secara read-only pada 20 Desember 2026 memiliki endpoint /api/owner/control dan menyimpan status melalui AdminSettings.isGlobalFrozen, dengan catatan tindakan pada AdminActionLog. Implementasi tersebut saat ini hanya tersedia sebagai kode wrapper Worker hasil build/deploy yang disimpan di recovery/worker-v99/, bukan sebagai source route lengkap di branch ini. Schema Prisma, migration, dan integrasi runtime asli tidak tersedia dalam paket pemulihan. Karena itu branch ini belum menghubungkan kontrol Pause/Resume dan tidak menampilkan tombol yang belum memiliki implementasi source yang dapat dibangun serta diuji.
-                  </p>
-                </div>
-              </div>
-            </div>
-            <div className="rounded-2xl border border-border bg-card p-4">
-              <div className="flex items-center gap-2">
-                <CheckCircle2 className="h-4 w-4 text-emerald-400" />
-                <h3 className="text-sm font-semibold">Batas perubahan aktif</h3>
-              </div>
-              <p className="mt-2 text-xs leading-5 text-muted-foreground">
-                Branch ini hanya membaca data Owner dan status konfigurasi Admin. Tidak ada endpoint mutasi kontrol sistem, perubahan Worker, perubahan database, atau perubahan konfigurasi produksi.
+              <p className="text-xs leading-5 text-muted-foreground">
+                Endpoint ini membaca dan menyimpan flag AdminSettings.isGlobalFrozen serta mencatat tindakan ke AdminActionLog, mengikuti handler Worker v99. Dampak flag terhadap seluruh alur aplikasi harus tetap dibuktikan melalui integrasi runtime dan pengujian non-produksi sebelum release.
               </p>
             </div>
           </section>

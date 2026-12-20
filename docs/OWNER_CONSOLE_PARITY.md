@@ -49,7 +49,7 @@ Dengan demikian, pernyataan v94 bahwa tidak ada kontrol pause/resume di source y
 | Bukti transaksi | Partial | Modal proof yang diizinkan hanya untuk HTTPS Cloudinary dari field `Transaction.proofUrl` yang dipulihkan. Endpoint branch belum mengadaptasi proof lookup deposit/withdraw v99 sepenuhnya. |
 | Kelola Admin | Partial / constrained | Menampilkan status kelengkapan pasangan credential statis pada source recovery. Ini bukan dynamic Admin CRUD seperti Nexus. Source v94 mencantumkan dua pasangan secret, sedangkan metadata Worker v99 yang diperiksa hanya mencantumkan satu pasangan; perbedaan dicatat untuk review, bukan ditebak. |
 | Audit | Implemented, read-only | Endpoint Owner baru memeriksa sesi Owner, memilih kolom allowlist dari `AdminActionLog`, dan tidak mengembalikan metadata opaque. |
-| Kelola Admin | Partial / constrained | Readiness konfigurasi statis tetap read-only. Riwayat akses login v99 dipulihkan melalui endpoint GET `/api/owner/access` dan ditampilkan maksimal 100 login sukses terakhir. Dynamic Admin CRUD belum tersedia. |
+| Akses login | Implemented, read-only | Endpoint GET `/api/owner/access` membaca maksimal 100 login sukses terakhir dari `AdminActionLog`, termasuk IP dan metadata lokasi jika tersedia; ditampilkan pada tab Kelola Admin. |
 | Kontrol Sistem | Ported, pending runtime validation | Handler GET/POST `/api/owner/control` dipindahkan dari wrapper v99 ke route TypeScript; membaca/menulis `AdminSettings.isGlobalFrozen` dan mencatat pause/resume ke `AdminActionLog`. Efek flag pada seluruh alur aplikasi belum dapat dipastikan dari source yang dipulihkan dan harus diuji pada environment non-production. |
 
 ## Security dan compatibility

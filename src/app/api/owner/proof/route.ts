@@ -33,7 +33,7 @@ export async function GET(request: Request): Promise<Response> {
     if (
       !transaction ||
       (transaction.type !== "deposit" && transaction.type !== "withdraw") ||
-      transaction.status !== "completed"
+      (transaction.status !== "pending" && transaction.status !== "completed")
     ) {
       return privateResponse({ ok: false, error: "Bukti transaksi tidak ditemukan." }, 404);
     }

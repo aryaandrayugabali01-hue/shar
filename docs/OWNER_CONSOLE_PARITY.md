@@ -44,9 +44,9 @@ Dengan demikian, pernyataan v94 bahwa tidak ada kontrol pause/resume di source y
 
 | Area | Status branch | Hasil |
 |---|---|---|
-| Home | Implemented | Ringkasan approved deposit/withdrawal dan audit terbaru dari sumber yang ada. |
-| Transaksi | Partial | Filter tipe/tanggal/pencarian, pagination, tabel desktop, accordion mobile, dan penyamaran data diterapkan. Data lokasi IP User/reviewer belum dihubungkan. |
-| Bukti transaksi | Partial | Modal proof yang diizinkan hanya untuk HTTPS Cloudinary dari field `Transaction.proofUrl` yang dipulihkan. Endpoint branch belum mengadaptasi proof lookup deposit/withdraw v99 sepenuhnya. |
+| Home | Implemented, pending runtime validation | Ringkasan deposit/withdrawal selesai, total transaksi disetujui, audit terbaru, dan status `isGlobalFrozen`. |
+| Transaksi | Implemented at source level | Filter tipe/tanggal/pencarian, pagination, tabel desktop, accordion mobile, masking data, IP dan lokasi User/Admin dari event `AdminActionLog`. Nilai yang tidak ada di histori ditampilkan sebagai “Belum tercatat”. |
+| Bukti transaksi | Implemented at source level | Endpoint Owner terproteksi membaca bukti hanya untuk transaksi completed bertipe deposit/withdrawal. UI membuka modal hanya untuk URL HTTPS `res.cloudinary.com`. |
 | Kelola Admin | Partial / constrained | Menampilkan status kelengkapan pasangan credential statis pada source recovery. Ini bukan dynamic Admin CRUD seperti Nexus. Source v94 mencantumkan dua pasangan secret, sedangkan metadata Worker v99 yang diperiksa hanya mencantumkan satu pasangan; perbedaan dicatat untuk review, bukan ditebak. |
 | Audit | Implemented, read-only | Endpoint Owner baru memeriksa sesi Owner, memilih kolom allowlist dari `AdminActionLog`, dan tidak mengembalikan metadata opaque. |
 | Akses login | Implemented, read-only | Endpoint GET `/api/owner/access` membaca maksimal 100 login sukses terakhir dari `AdminActionLog`, termasuk IP dan metadata lokasi jika tersedia; ditampilkan pada tab Kelola Admin. |
@@ -57,7 +57,9 @@ Dengan demikian, pernyataan v94 bahwa tidak ada kontrol pause/resume di source y
 - Semua endpoint Owner baru memeriksa sesi dengan helper Owner yang sudah ada.
 - Audit branch bersifat read-only dan hanya mengeluarkan kolom yang diizinkan.
 - Endpoint konfigurasi Admin hanya mengembalikan status configured; tidak mengembalikan username atau secret.
-- URL bukti dibatasi ke HTTPS `res.cloudinary.com` di UI branch.
+- URL bukti dibatasi ke HTTPS `res.cloudinary.com` di UI branch; endpoint hanya mengembalikan record transaksi completed bertipe deposit/withdrawal.
+- Data IP/lokasi transaksi diambil melalui korelasi `AdminActionLog.targetTxId`; metadata hanya dipetakan ke field city/region/country dan tidak diteruskan mentah ke UI.
+- Scope perubahan adalah Owner view dan API pendukung pada branch review. Halaman User dan Admin ShariaEarn tidak menjadi target perubahan; repository dan resource Nexus tetap read-only.
 - Login/logout Owner yang sudah ada dipertahankan.
 - Tidak ada perubahan Nexus.
 - Tidak ada Worker, binding, secret, database, domain, route, atau konfigurasi produksi ShariaEarn++ yang diubah.
@@ -69,6 +71,6 @@ Dengan demikian, pernyataan v94 bahwa tidak ada kontrol pause/resume di source y
 3. Jalankan dependency install, typecheck, build, unit/API tests, serta DB integration tests menggunakan konfigurasi asli dan environment non-production.
 4. Buktikan efek flag `isGlobalFrozen` terhadap seluruh alur aplikasi yang harus berhenti. Handler flag sudah dipulihkan, tetapi enforcement runtime belum tervalidasi dari source branch.
 5. Tentukan apakah dynamic Admin management Nexus sesuai dengan model autentikasi ShariaEarn++; current source menggunakan static Worker Secrets dan tidak setara dengan tabel Admin Nexus.
-6. Lakukan acceptance test Owner pada environment non-production dan review/approval PR sebelum tindakan produksi apa pun.
+6. Jalankan 11 static contract tests, lalu acceptance test Owner pada environment non-production dan review/approval PR sebelum tindakan produksi apa pun.
 
 Branch ini adalah review candidate; bukan release produksi. PR tetap draft dan belum merge.

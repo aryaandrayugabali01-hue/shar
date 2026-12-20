@@ -77,7 +77,7 @@ test("Prisma schema is byte-identical to the v94 and v99 deployed inline schema"
   const schema = read("prisma/schema.prisma");
   const sha256 = createHash("sha256").update(schema, "utf8").digest("hex");
   assert.equal(sha256, "2a96ce4dee39b443084fddd78918b9d93a2f381d553bbfbd1fa024b6efaaff10");
-  const models = [...schema.matchAll(/^model\\s+(\\w+)\\s*\\{/gm)].map((match) => match[1]);
+  const models = schema.split("\n").filter((line) => line.startsWith("model ")).map((line) => line.slice(6).split(" ")[0]);
   assert.deepEqual(models, [
     "User",
     "Wallet",

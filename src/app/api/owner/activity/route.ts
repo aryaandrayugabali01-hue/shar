@@ -138,7 +138,9 @@ filtered AS (
 page_rows AS (
   SELECT *
   FROM filtered
-  ORDER BY "reviewedAt" DESC NULLS LAST, "createdAt" DESC
+  ORDER BY CASE WHEN "status" = 'pending' THEN 0 ELSE 1 END,
+    COALESCE("reviewedAt", "createdAt") DESC,
+    "createdAt" DESC
   LIMIT $2::int OFFSET $3::int
 )
 SELECT jsonb_build_object(
@@ -173,7 +175,9 @@ SELECT jsonb_build_object(
         'reviewerName', p.reviewer_name,
         'reviewerMetadata', p.reviewer_metadata
       )
-      ORDER BY p."reviewedAt" DESC NULLS LAST, p."createdAt" DESC
+      ORDER BY CASE WHEN p."status" = 'pending' THEN 0 ELSE 1 END,
+        COALESCE(p."reviewedAt", p."createdAt") DESC,
+        p."createdAt" DESC
     )
     FROM page_rows p
   ), '[]'::jsonb),

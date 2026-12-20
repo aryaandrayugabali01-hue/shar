@@ -43,3 +43,11 @@ NODE
 printf 'Source files in src/: %s\nWorker export files: %s\n' "$source_count" "$worker_count"
 test "$source_count" = "97"
 test "$worker_count" = "271"
+
+expected_schema_sha="2a96ce4dee39b443084fddd78918b9d93a2f381d553bbfbd1fa024b6efaaff10"
+actual_schema_sha="$(sha256sum prisma/schema.prisma | awk '{print $1}')"
+if [ "$actual_schema_sha" != "$expected_schema_sha" ]; then
+  echo "Recovered Prisma schema SHA-256 mismatch: $actual_schema_sha" >&2
+  exit 1
+fi
+printf 'Recovered Prisma schema SHA-256: %s\\n' "$actual_schema_sha"

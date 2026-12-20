@@ -60,10 +60,16 @@ test("Admin slot API reports readiness only and does not return credential value
   assert.doesNotMatch(admins, /JSON\.stringify\([^)]*process\.env/);
 });
 
-test("system pause/resume is explicitly not wired to a fabricated backend", () => {
-  assert.match(view, /Kontrol Pause \/ Resume belum terhubung pada branch/);
+test("system pause/resume uses the verified Owner control endpoint with explicit confirmation", () => {
+  assert.match(view, /Kontrol Sistem/);
+  assert.match(view, /\/api\/owner\/control/);
+  assert.match(view, /window\.confirm/);
+  assert.match(view, /method: "POST"/);
+  assert.match(view, /handleSystemControl/);
+  assert.match(control, /isGlobalFrozen: body\.paused/);
+  assert.match(control, /GLOBAL_APP_PAUSED/);
+  assert.match(control, /GLOBAL_APP_RESUMED/);
   assert.doesNotMatch(view, /\/api\/owner\/system/);
-  assert.doesNotMatch(view, /method:\s*["']POST["'][\s\S]*owner\/system/);
 });
 
 test("recovery gaps are not papered over with invented foundation files", () => {

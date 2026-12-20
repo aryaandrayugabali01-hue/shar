@@ -6,7 +6,7 @@ Tanggal pencatatan: 20 Desember 2026
 
 Arsip: `ShariaEarn_Production_Recovery_c39628d (1).zip`
 
-- 369 entry arsip secara keseluruhan.
+- 373 file dalam arsip recovery (95 source, 271 Worker export, dan 7 file pendukung).
 - 95 file source aplikasi dipulihkan ke `src/`.
 - 271 file ekspor Worker dipertahankan di `recovery/worker-export/shariaearn/`.
 - Secret values tidak disertakan pada manifest recovery.
@@ -27,3 +27,7 @@ Build belum dapat dinyatakan valid sebelum dependency manifest, build config, Pr
 ## Isolasi produksi
 
 Paket ini tidak menjalankan perintah Cloudflare. Tidak ada perubahan terhadap Worker `shariaearn`, domain `shariaearn.web.id`, database, bindings, secrets, routing, custom domain, atau deployment aktif. Semua file dalam paket ini ditujukan untuk repository `aryaandrayugabali01-hue/shar`.
+
+## Pekerjaan Owner Console (branch review)
+
+Branch `recovery/owner-console-nexus-parity` berisi implementasi navigasi Owner empat bagian dan endpoint read-only untuk audit Admin serta status konfigurasi dua slot Admin. Fitur manajemen Admin dinamis dan pause/resume belum tersedia karena model persisten, schema Prisma, dan migration asli tidak dipulihkan. Lihat `docs/OWNER_CONSOLE_PARITY.md` dan `docs/FOUNDATION_RECOVERY.md`.

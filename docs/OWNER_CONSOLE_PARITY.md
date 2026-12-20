@@ -80,3 +80,21 @@ Dengan demikian, pernyataan v94 bahwa tidak ada kontrol pause/resume di source y
 6. Jalankan 11 static contract tests, lalu acceptance test Owner pada environment non-production dan review/approval PR sebelum tindakan produksi apa pun.
 
 Branch ini adalah review candidate; bukan release produksi. PR tetap draft dan belum merge.
+
+
+## Follow-up audit — pending transactions and Admin activity
+
+Update branch: `recovery/owner-console-nexus-parity`
+
+- Owner transaction monitoring now returns deposit and withdrawal records in `pending` and `completed` states. Pending items are sorted before completed items so the unresolved queue remains visible. KPI totals remain based on completed transactions only.
+- Owner proof lookup accepts pending or completed deposit/withdrawal records, remains Owner-session protected, and the UI still accepts only HTTPS Cloudinary proof URLs.
+- The transaction list shows status, User IP and approximate network location, Admin IP and approximate network location, Admin identity, transaction/review time, bank details, and proof availability. Pending records correctly show that Admin review is still waiting.
+- New deposit/withdrawal requests write `OWNER_USER_REQUEST_CONTEXT` into `AdminActionLog`, correlated by `targetTxId`. Successful Admin decisions write `OWNER_ADMIN_REVIEW_CONTEXT`. Location comes from Cloudflare request metadata (city/region/country/timezone) and request IP; it is network geolocation, not GPS or a street address. Existing records without context remain “Belum tercatat”.
+- Owner audit displays actor, action, detail, IP, location, and timestamp for the latest 100 records. Internal correlation events are excluded from the visible audit feed. Logged operational actions include Admin login/logout, deposit/withdraw approve/reject, trade settlement, freeze/unfreeze User, balance adjustment, and feed injection.
+- New Admin sessions carry the authenticated Admin username in the signed cookie. Existing legacy Admin sessions remain verifiable but do not carry identity; after those sessions expire/re-login, subsequent actions are attributed to the correct Admin account. Owner Admin management remains a status-only view because the deployed model uses static Worker Secrets; dynamic create/deactivate is not implemented.
+- Admin transaction screens no longer mask phone numbers, bank account numbers, or account names. Admin logs fall back to User bank details when the transaction-level copy is empty. This applies to the Admin interface; Owner monitor retains its existing masking for contact and bank-account fields.
+- The source regression suite now contains 17 tests covering the above contracts. The current branch head has no GitHub Actions workflow run and no commit status checks. Tests have been authored but not executed on the current head; no typecheck, dependency install, full build, or runtime integration result is claimed.
+
+## Current release gate
+
+This remains a draft review candidate, not a production release. The missing package manifest/lockfile, original build configuration, SQL migration source, generated Prisma modules, and static assets still prevent a reproducible full build. Production Worker, database, bindings, secrets, routes, and domain remain untouched.

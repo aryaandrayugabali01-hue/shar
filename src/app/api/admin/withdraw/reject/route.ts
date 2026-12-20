@@ -89,7 +89,7 @@ export async function POST(request: Request) {
             amount,
             asset,
             detail: `Withdraw ${asset.toUpperCase()} ${amount} rejected. Refunded.`,
-            metadata: JSON.stringify({ reason: reason || null }),
+            metadata: JSON.stringify({ reason: reason || null, role: "Admin", account: adminName, ...getRequestGeoMetadata(request) }),
             ipAddress: ip,
           },
         });

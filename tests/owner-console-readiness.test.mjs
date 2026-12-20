@@ -26,6 +26,9 @@ const depositRequest = read("src/app/api/wallet/deposit/route.ts");
 const withdrawRequest = read("src/app/api/withdraw/request/route.ts");
 const approvalQueues = read("src/components/admin/approval-queues.tsx");
 const adminLogs = read("src/components/admin/admin-logs.tsx");
+const adminUsers = read("src/components/admin/admin-users.tsx");
+const adminAuditTrail = read("src/components/admin/audit-trail.tsx");
+const adminTradePending = read("src/components/admin/trade-pending.tsx");
 
 test("Owner Console follows the four reference navigation sections", () => {
   for (const tab of ['home', 'transactions', 'admins', 'system']) {
@@ -182,15 +185,18 @@ test("Owner transaction feed includes pending and completed deposits and withdra
   assert.match(proof, /transaction\.status !== "pending" && transaction\.status !== "completed"/);
 });
 
-test("Admin screens reveal complete phone and bank account values", () => {
-  assert.doesNotMatch(approvalQueues, /•••|slice\(-4\)/);
-  assert.doesNotMatch(adminLogs, /•••|slice\(-4\)/);
+test("Admin screens reveal complete User identity and bank details", () => {
+  const adminScreens = [approvalQueues, adminLogs, adminUsers, adminAuditTrail, adminTradePending];
+  for (const source of adminScreens) {
+    assert.doesNotMatch(source, /•••|slice\(-4\)|slice\(0,\s*8\)|…/);
+  }
   assert.match(approvalQueues, /No\. rekening \{item\.user\.accountNumber\}/);
   assert.match(approvalQueues, /No\. rekening \{item\.accountNumber\}/);
   assert.match(adminLogs, /Rekening \{item\.accountNumber \|\| item\.user\?\.accountNumber\}/);
   assert.match(adminLogs, /item\.user\?\.accountName/);
-  assert.match(adminLogs, /item\.user\?\.accountNumber/);
-  assert.match(adminLogs, /item\.user\?\.accountName/);
+  assert.match(adminUsers, /\{u\.id\}/);
+  assert.match(adminAuditTrail, /UID: \{item\.targetUserId\}/);
+  assert.match(adminTradePending, /item\.userId \|\| "—"/);
 });
 
 test("User and Admin transaction request/review locations are stored against the transaction", () => {

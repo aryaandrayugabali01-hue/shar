@@ -1,6 +1,7 @@
 import { db, jsonResponse, errorResponse } from "@/lib/db";
 import { Decimal } from "@prisma/client/runtime/library";
-import { getCurrentAdmin, getRequestIp } from "@/lib/auth";
+import { getCurrentAdmin, getCurrentAdminUsername, getRequestIp } from "@/lib/auth";
+import { getRequestGeoMetadata } from "@/lib/request-geo";
 import { WalletService } from "@/lib/wallet-service";
 import { invalidateCache } from "@/lib/cache";
 
@@ -18,7 +19,7 @@ export async function POST(request: Request) {
       return errorResponse("transactionId wajib diisi");
     }
 
-    const adminName = process.env.ADMIN_USERNAME || "admin";
+    const adminName = (await getCurrentAdminUsername(request)) || process.env.ADMIN_USERNAME || "admin";
 
     // Use idempotency protection
     const idempotencyKey = `approve_withdraw:${transactionId}`;

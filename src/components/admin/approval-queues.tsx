@@ -226,7 +226,7 @@ function DepositQueue({ onRefresh }: { onRefresh: () => void }) {
               <p className="text-lg font-bold text-emerald-400 tabular-nums">{fmtIdr(item.amount)}</p>
               <div className="flex flex-wrap gap-x-3 gap-y-0.5 mt-1 text-[11px] text-muted-foreground">
                 {item.user?.bank && <span>🏦 {item.user.bank}</span>}
-                {item.user?.accountNumber && <span>•••{item.user.accountNumber.slice(-4)}</span>}
+                {item.user?.accountNumber && <span>No. rekening {item.user.accountNumber}</span>}
                 <span>{timeAgo(item.createdAt)}</span>
               </div>
             </div>
@@ -388,7 +388,7 @@ function WithdrawQueue({ onRefresh }: { onRefresh: () => void }) {
             </p>
             <div className="flex flex-wrap gap-x-3 gap-y-0.5 mt-1 text-[11px] text-muted-foreground">
               {item.bank && <span>🏦 {item.bank}</span>}
-              {item.accountNumber && <span>•••{item.accountNumber.slice(-4)}</span>}
+              {item.accountNumber && <span>No. rekening {item.accountNumber}</span>}
               {item.accountName && <span>{item.accountName}</span>}
               <span>{timeAgo(item.createdAt)}</span>
             </div>

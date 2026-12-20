@@ -20,6 +20,10 @@ Arsip: `ShariaEarn_Production_Recovery_c39628d (1).zip`
 4. Seluruh file static/public dari binding `ASSETS`.
 5. Git history dan refs dari repository lama.
 
+## Status generated Prisma modules
+
+Source map v94 memulihkan `client.ts`, `internal/class.ts`, `internal/prismaNamespace.ts`, dan query compiler WASM. `enums.ts` serta folder `models/` tidak terdapat pada source map maupun tree branch. Workflow verifikasi sementara tidak berhasil dipicu karena repository `main` belum menyediakan workflow GitHub Actions; file workflow sementara sudah dihapus. Prisma CLI 6.19.3 juga tidak terpasang di runtime lokal. Karena itu kedua modul masih belum tersedia dan belum diakui selesai.
+
 ## Gerbang sebelum build/deploy
 
 Build belum dapat dinyatakan valid sebelum dependency manifest, build config, SQL migrations asli, generated Prisma `enums/models`, dan aset publik dilengkapi. Prisma schema telah dipulihkan, tetapi belum menggantikan migration historis. Setelah itu perlu verifikasi build, route/API, integrasi database, dan konfigurasi Worker di lingkungan non-produksi.

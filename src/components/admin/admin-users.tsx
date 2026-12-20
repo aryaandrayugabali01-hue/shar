@@ -128,7 +128,7 @@ function UserDetailPanel({ user, open, onClose, onFreeze, onSetBalance }: UserDe
               <p className="text-base font-bold text-foreground truncate">{user.phone}</p>
               <div className="flex items-center gap-2 mt-0.5">
                 <StatusBadge isVerified={user.isVerified} isFrozen={user.isFrozen} />
-                <span className="text-[10px] text-muted-foreground">{user.id.slice(0, 8)}…</span>
+                <span className="text-[10px] text-muted-foreground">{user.id}</span>
               </div>
               <p className="text-[11px] text-muted-foreground mt-0.5">
                 Bergabung {new Date(user.createdAt).toLocaleDateString("id-ID")}
@@ -420,7 +420,7 @@ export function AdminUsers() {
                     onClick={() => setSelectedUser(u)}
                   >
                     <TableCell className="font-mono text-[11px] text-muted-foreground max-w-[80px] truncate">
-                      {u.id.slice(0, 8)}…
+                      {u.id}
                     </TableCell>
                     <TableCell className="text-sm font-medium">{u.phone}</TableCell>
                     <TableCell>

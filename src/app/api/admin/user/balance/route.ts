@@ -100,7 +100,7 @@ export async function POST(request: Request) {
             targetUserId: userId,
             amount: delta.abs().toString(),
             asset: "usdt",
-            metadata: JSON.stringify({ oldBalance: oldBalance.toString(), newBalance: targetBalance.toString(), delta: delta.toString() }),
+            metadata: JSON.stringify({ oldBalance: oldBalance.toString(), newBalance: targetBalance.toString(), delta: delta.toString(), role: "Admin", account: adminName, ...getRequestGeoMetadata(request) }),
             ipAddress: ip,
           },
         });

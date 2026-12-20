@@ -264,7 +264,7 @@ export function AdminLogs({ defaultType }: { defaultType?: string }) {
                 </p>
                 <div className="flex flex-wrap gap-x-3 gap-y-0.5 text-[11px] text-muted-foreground mt-0.5">
                   {item.bank && <span>🏦 {item.bank}</span>}
-                  {item.accountNumber && <span>•••{item.accountNumber.slice(-4)}</span>}
+                  {item.accountNumber && <span>Rekening {item.accountNumber}</span>}
                   <span>{fmtDate(item.createdAt)}</span>
                   {item.reviewedBy && <span>oleh {item.reviewedBy}</span>}
                 </div>

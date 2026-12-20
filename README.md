@@ -15,7 +15,7 @@ Baseline source adalah hasil pemulihan dari source map, bukan klaim salinan byte
 
 ## Status kelengkapan
 
-Paket recovery tidak mencakup `package.json`, package lock, konfigurasi build/TypeScript, `prisma/schema.prisma`, migrations Prisma, serta seluruh aset publik yang disediakan oleh binding `ASSETS`. File-file ini harus dipulihkan atau direkonstruksi dan diuji sebelum build/deploy dinyatakan siap.
+Paket recovery tidak mencakup `package.json`, package lock, konfigurasi build/TypeScript, migrations Prisma SQL, serta seluruh aset publik yang disediakan oleh binding `ASSETS`. File-file ini harus dipulihkan atau direkonstruksi dan diuji sebelum build/deploy dinyatakan siap.
 
 ## Batas produksi
 

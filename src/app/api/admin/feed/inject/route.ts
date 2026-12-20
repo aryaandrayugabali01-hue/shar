@@ -1,5 +1,6 @@
 import { db, jsonResponse, errorResponse, toNum } from "@/lib/db";
-import { getCurrentAdmin, getRequestIp } from "@/lib/auth";
+import { getCurrentAdmin, getCurrentAdminUsername, getRequestIp } from "@/lib/auth";
+import { getRequestGeoMetadata } from "@/lib/request-geo";
 import { marketEngine } from "@/lib/market-engine";
 import type { NewsFeedItem } from "@/lib/types";
 
@@ -37,7 +38,7 @@ export async function POST(request: Request) {
       return errorResponse("Panjang username, currency, atau message melebihi batas", 400);
     }
 
-    const adminName = process.env.ADMIN_USERNAME || "admin";
+    const adminName = (await getCurrentAdminUsername(request)) || process.env.ADMIN_USERNAME || "admin";
     const feed = await db.$transaction(async (tx) => {
       const created = await tx.newsFeed.create({
         data: { username, amount, currency, message },
@@ -51,6 +52,7 @@ export async function POST(request: Request) {
           detail: message,
           amount,
           asset: currency,
+          metadata: JSON.stringify({ role: "Admin", account: adminName, ...getRequestGeoMetadata(request) }),
           ipAddress: ip,
         },
       });

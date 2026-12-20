@@ -259,20 +259,39 @@ export const ADMIN_COOKIE = "se_admin";
 const ADMIN_TOKEN_PREFIX = "admin";
 const ADMIN_MAX_AGE = 60 * 60 * 2;
 
-async function createAdminToken(): Promise<string> {
+async function createAdminToken(username?: string): Promise<string> {
   const issuedAt = Date.now();
-  return sign(`${ADMIN_TOKEN_PREFIX}:${issuedAt}`);
+  const identity = username ? encodeBase64Url(encoder.encode(username)) : "";
+  const payload = identity
+    ? `${ADMIN_TOKEN_PREFIX}:${identity}:${issuedAt}`
+    : `${ADMIN_TOKEN_PREFIX}:${issuedAt}`;
+  return sign(payload);
+}
+
+async function readAdminToken(token: string | undefined | null): Promise<{
+  username: string | null;
+} | null> {
+  if (!token) return null;
+  try {
+    const payload = await unsign(token);
+    if (!payload) return null;
+    const parts = payload.split(":");
+    if (parts[0] !== ADMIN_TOKEN_PREFIX || (parts.length !== 2 && parts.length !== 3)) {
+      return null;
+    }
+    const issuedAt = Number(parts[parts.length - 1]);
+    if (!Number.isFinite(issuedAt)) return null;
+    const ageMs = Date.now() - issuedAt;
+    if (ageMs < 0 || ageMs > ADMIN_MAX_AGE * 1000) return null;
+    const username = parts.length === 3 ? decoder.decode(decodeBase64Url(parts[1])) : null;
+    return { username };
+  } catch {
+    return null;
+  }
 }
 
 async function verifyAdminToken(token: string | undefined | null): Promise<boolean> {
-  if (!token) return false;
-  const payload = await unsign(token);
-  if (!payload || !payload.startsWith(`${ADMIN_TOKEN_PREFIX}:`)) return false;
-  const issuedAt = Number(payload.split(":")[1]);
-  if (!Number.isFinite(issuedAt)) return false;
-  const ageMs = Date.now() - issuedAt;
-  if (ageMs < 0 || ageMs > ADMIN_MAX_AGE * 1000) return false;
-  return true;
+  return Boolean(await readAdminToken(token));
 }
 
 export async function getCurrentAdmin(request: Request): Promise<boolean> {
@@ -286,8 +305,21 @@ export async function getCurrentAdmin(request: Request): Promise<boolean> {
   return await verifyAdminToken(cookies[ADMIN_COOKIE]);
 }
 
-export async function setAdminCookie(): Promise<string> {
-  const token = await createAdminToken();
+/** Returns the signed-in Admin identity for new sessions; legacy sessions return null. */
+export async function getCurrentAdminUsername(request: Request): Promise<string | null> {
+  const cookieHeader = request.headers.get("cookie") || "";
+  const cookies = Object.fromEntries(
+    cookieHeader.split(";").map((c) => {
+      const [k, ...v] = c.trim().split("=");
+      return [k, v.join("=")];
+    })
+  );
+  const identity = await readAdminToken(cookies[ADMIN_COOKIE]);
+  return identity?.username || null;
+}
+
+export async function setAdminCookie(username?: string): Promise<string> {
+  const token = await createAdminToken(username);
   return `${ADMIN_COOKIE}=${token}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${ADMIN_MAX_AGE}`;
 }
 

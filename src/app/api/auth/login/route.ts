@@ -10,6 +10,8 @@ import {
   clearUserLoginFailures,
   getRequestIp,
 } from "@/lib/auth";
+import { logAdminAction } from "@/lib/admin-log";
+import { getRequestGeoMetadata } from "@/lib/request-geo";
 
 export async function POST(request: Request) {
   try {
@@ -79,6 +81,19 @@ export async function POST(request: Request) {
 
     clearUserLoginFailures(ip);
     const cookie = await setSessionCookie(user.id);
+
+    await logAdminAction({
+      adminName: "USER",
+      action: "USER_LOGIN_SUCCESS",
+      targetType: "user",
+      targetUserId: user.id,
+      metadata: {
+        role: "User",
+        account: user.phone,
+        ...getRequestGeoMetadata(request),
+      },
+      ipAddress: ip,
+    });
 
     return new Response(
       JSON.stringify({

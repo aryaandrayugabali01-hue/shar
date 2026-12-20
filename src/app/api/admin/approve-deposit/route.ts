@@ -1,6 +1,7 @@
 import { db, jsonResponse, errorResponse } from "@/lib/db";
 import { Decimal } from "@prisma/client/runtime/library";
-import { getCurrentAdmin, getRequestIp } from "@/lib/auth";
+import { getCurrentAdmin, getCurrentAdminUsername, getRequestIp } from "@/lib/auth";
+import { getRequestGeoMetadata } from "@/lib/request-geo";
 import { WalletService } from "@/lib/wallet-service";
 import { invalidateCache } from "@/lib/cache";
 
@@ -35,7 +36,7 @@ export async function POST(request: Request) {
       return errorResponse("Alasan penolakan maksimal 500 karakter", 400);
     }
 
-    const adminName = process.env.ADMIN_USERNAME || "admin";
+    const adminName = (await getCurrentAdminUsername(request)) || process.env.ADMIN_USERNAME || "admin";
     const now = new Date();
 
     // Use idempotency key based on transactionId + action
@@ -99,7 +100,21 @@ export async function POST(request: Request) {
               targetUserId: txRecord.userId,
               amount,
               detail: `Deposit IDR ${amount} approved`,
+              metadata: JSON.stringify({ role: "Admin", account: adminName, ...getRequestGeoMetadata(request) }),
               ipAddress: ip,
+            },
+          });
+
+          await tx.adminActionLog.create({
+            data: {
+              adminName,
+              action: "OWNER_ADMIN_REVIEW_CONTEXT",
+              targetType: "transaction",
+              targetTxId: transactionId,
+              targetUserId: txRecord.userId,
+              detail: "Admin deposit review context",
+              metadata: JSON.stringify({ role: "Admin", account: adminName, ...getRequestGeoMetadata(request) }),
+              ipAddress: ip || "unknown",
             },
           });
 
@@ -139,7 +154,7 @@ export async function POST(request: Request) {
               amount,
               detail: reason || "Deposit rejected",
               // CRITICAL FIX: metadata column is String?, must serialize object to JSON
-              metadata: JSON.stringify({ action: "reject", reason: reason || null }),
+              metadata: JSON.stringify({ action: "reject", reason: reason || null, role: "Admin", account: adminName, ...getRequestGeoMetadata(request) }),
               ipAddress: ip,
             },
           });

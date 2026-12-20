@@ -17,6 +17,18 @@ type OwnerActivityPayload = {
     reviewedAt: string | null;
     createdAt: string;
     userPhone: string | null;
+    proofAvailable: boolean;
+    userIp: string | null;
+    userCity: string | null;
+    userRegion: string | null;
+    userCountry: string | null;
+    reviewerIp: string | null;
+    reviewerCity: string | null;
+    reviewerRegion: string | null;
+    reviewerCountry: string | null;
+    userMetadata: string | null;
+    reviewerMetadata: string | null;
+    reviewerName: string | null;
   }>;
   total: number;
   summary: {
@@ -42,22 +54,76 @@ function privateResponse(body: unknown, status = 200, requestId?: string): Respo
   return new Response(JSON.stringify(body), { status, headers });
 }
 
+function parseMetadata(value: string | null): Record<string, unknown> {
+  if (!value) return {};
+  try {
+    const parsed: unknown = JSON.parse(value);
+    return parsed && typeof parsed === "object" && !Array.isArray(parsed)
+      ? parsed as Record<string, unknown>
+      : {};
+  } catch {
+    return {};
+  }
+}
+
+function metadataString(value: unknown): string | null {
+  return typeof value === "string" && value.trim() ? value : null;
+}
+
 const OWNER_ACTIVITY_SQL = `
-WITH completed AS (
+WITH tracked AS (
   SELECT
     t."id", t."type", t."amount", t."status", t."asset",
     COALESCE(t."bank", u."bank") AS "bank",
     COALESCE(t."accountNumber", u."accountNumber") AS "accountNumber",
     t."reviewedBy", t."reviewedAt", t."createdAt",
-    u."phone" AS user_phone
+    u."phone" AS user_phone,
+    t."proofUrl" AS proof_url,
+    request_context."ipAddress" AS user_ip,
+    request_context."metadata" AS user_metadata,
+    COALESCE(review_context."ipAddress", legacy_review."ipAddress") AS reviewer_ip,
+    COALESCE(review_context."adminName", legacy_review."adminName") AS reviewer_name,
+    review_context."metadata" AS reviewer_metadata
   FROM "Transaction" t
   INNER JOIN "User" u ON u."id" = t."userId"
-  WHERE t."status" = 'completed'
+  LEFT JOIN LATERAL (
+    SELECT a."ipAddress", a."metadata"
+    FROM "AdminActionLog" a
+    WHERE a."targetTxId" = t."id"
+      AND a."action" = 'OWNER_USER_REQUEST_CONTEXT'
+    ORDER BY a."createdAt" DESC
+    LIMIT 1
+  ) AS request_context ON TRUE
+  LEFT JOIN LATERAL (
+    SELECT a."adminName", a."ipAddress", a."metadata"
+    FROM "AdminActionLog" a
+    WHERE a."targetTxId" = t."id"
+      AND a."action" = 'OWNER_ADMIN_REVIEW_CONTEXT'
+    ORDER BY a."createdAt" DESC
+    LIMIT 1
+  ) AS review_context ON TRUE
+  LEFT JOIN LATERAL (
+    SELECT a."adminName", a."ipAddress"
+    FROM "AdminActionLog" a
+    WHERE a."targetTxId" = t."id"
+      AND a."action" = CASE
+        WHEN t."type" = 'deposit' THEN 'approve_deposit'
+        ELSE 'approve_withdraw'
+      END
+    ORDER BY a."createdAt" DESC
+    LIMIT 1
+  ) AS legacy_review ON TRUE
+  WHERE t."status" IN ('pending', 'completed')
     AND t."type" IN ('deposit', 'withdraw')
+),
+completed AS (
+  SELECT *
+  FROM tracked
+  WHERE "status" = 'completed'
 ),
 filtered AS (
   SELECT *
-  FROM completed
+  FROM tracked
   WHERE ($1::text = 'all' OR "type" = $1::text)
     AND ($4::date IS NULL OR COALESCE("reviewedAt", "createdAt") >= $4::date)
     AND ($5::date IS NULL OR COALESCE("reviewedAt", "createdAt") < ($5::date + INTERVAL '1 day'))
@@ -72,7 +138,9 @@ filtered AS (
 page_rows AS (
   SELECT *
   FROM filtered
-  ORDER BY "reviewedAt" DESC NULLS LAST, "createdAt" DESC
+  ORDER BY CASE WHEN "status" = 'pending' THEN 0 ELSE 1 END,
+    COALESCE("reviewedAt", "createdAt") DESC,
+    "createdAt" DESC
   LIMIT $2::int OFFSET $3::int
 )
 SELECT jsonb_build_object(
@@ -99,9 +167,17 @@ SELECT jsonb_build_object(
         'userPhone', CASE
           WHEN LENGTH(p.user_phone) <= 4 THEN '••••'
           ELSE '••••••' || RIGHT(p.user_phone, 4)
-        END
+        END,
+        'proofAvailable', p.proof_url IS NOT NULL,
+        'userIp', p.user_ip,
+        'userMetadata', p.user_metadata,
+        'reviewerIp', p.reviewer_ip,
+        'reviewerName', p.reviewer_name,
+        'reviewerMetadata', p.reviewer_metadata
       )
-      ORDER BY p."reviewedAt" DESC NULLS LAST, p."createdAt" DESC
+      ORDER BY CASE WHEN p."status" = 'pending' THEN 0 ELSE 1 END,
+        COALESCE(p."reviewedAt", p."createdAt") DESC,
+        p."createdAt" DESC
     )
     FROM page_rows p
   ), '[]'::jsonb),
@@ -177,7 +253,7 @@ export async function GET(request: Request): Promise<Response> {
       return privateResponse({ ok: false, error: "Tanggal awal tidak boleh melewati tanggal akhir." }, 400);
     }
 
-    const cacheKey = "owner:activity:v3:" + JSON.stringify([type, limit, offset, dateFrom, dateTo, search]);
+    const cacheKey = "owner:activity:v4:" + JSON.stringify([type, limit, offset, dateFrom, dateTo, search]);
     const data = await remember(cacheKey, 5000, async () => {
       const rows = await db.$queryRawUnsafe<Array<{ data: OwnerActivityPayload }>>(
         OWNER_ACTIVITY_SQL,
@@ -195,7 +271,30 @@ export async function GET(request: Request): Promise<Response> {
       return result;
     });
 
-    return privateResponse({ ok: true, data });
+    const items = data.items.map((item) => {
+      const userMetadata = parseMetadata(item.userMetadata);
+      const reviewerMetadata = parseMetadata(item.reviewerMetadata);
+      const {
+        userMetadata: _userMetadata,
+        reviewerMetadata: _reviewerMetadata,
+        reviewerName,
+        ...publicItem
+      } = item;
+      void _userMetadata;
+      void _reviewerMetadata;
+      return {
+        ...publicItem,
+        reviewedBy: publicItem.reviewedBy || reviewerName || null,
+        userCity: metadataString(userMetadata.city),
+        userRegion: metadataString(userMetadata.region),
+        userCountry: metadataString(userMetadata.country),
+        reviewerCity: metadataString(reviewerMetadata.city),
+        reviewerRegion: metadataString(reviewerMetadata.region),
+        reviewerCountry: metadataString(reviewerMetadata.country),
+      };
+    });
+
+    return privateResponse({ ok: true, data: { ...data, items } });
   } catch (error) {
     const errorCode =
       error && typeof error === "object" && "code" in error

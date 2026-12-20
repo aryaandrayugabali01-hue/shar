@@ -1,6 +1,7 @@
 import { db, jsonResponse, errorResponse } from "@/lib/db";
 import { Decimal } from "@prisma/client/runtime/library";
-import { getCurrentUser } from "@/lib/auth";
+import { getCurrentUser, getRequestIp } from "@/lib/auth";
+import { getRequestGeoMetadata } from "@/lib/request-geo";
 import { WalletService, isWalletAsset } from "@/lib/wallet-service";
 import { checkTxRateLimit } from "@/lib/rate-limit";
 import { invalidateCache } from "@/lib/cache";
@@ -77,6 +78,23 @@ export async function POST(request: Request) {
             idempotencyKey,
           },
         }, tx);  // AUDIT-FIX: pass shared transaction client
+
+        await tx.adminActionLog.create({
+          data: {
+            adminName: "USER",
+            action: "OWNER_USER_REQUEST_CONTEXT",
+            targetType: "transaction",
+            targetTxId: debitResult.transactionId,
+            targetUserId: user.id,
+            detail: "User withdrawal request context",
+            metadata: JSON.stringify({
+              role: "User",
+              account: user.phone,
+              ...getRequestGeoMetadata(request),
+            }),
+            ipAddress: getRequestIp(request) || "unknown",
+          },
+        });
 
         // Notification in same tx (WalletService.notify is best-effort outside tx,
         // so we create notification explicitly inside the transaction)

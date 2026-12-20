@@ -1,6 +1,7 @@
 import { db, jsonResponse, errorResponse } from "@/lib/db";
 import { Decimal } from "@prisma/client/runtime/library";
-import { getCurrentAdmin, getRequestIp } from "@/lib/auth";
+import { getCurrentAdmin, getCurrentAdminUsername, getRequestIp } from "@/lib/auth";
+import { getRequestGeoMetadata } from "@/lib/request-geo";
 import { WalletService } from "@/lib/wallet-service";
 import { invalidateCache } from "@/lib/cache";
 
@@ -18,7 +19,7 @@ export async function POST(request: Request) {
       return errorResponse("transactionId wajib diisi");
     }
 
-    const adminName = process.env.ADMIN_USERNAME || "admin";
+    const adminName = (await getCurrentAdminUsername(request)) || process.env.ADMIN_USERNAME || "admin";
 
     // Use idempotency protection
     const idempotencyKey = `approve_withdraw:${transactionId}`;
@@ -68,7 +69,21 @@ export async function POST(request: Request) {
             amount: amountDecimal.toString(),
             asset,
             detail: `Withdraw ${asset.toUpperCase()} ${amount} approved`,
+            metadata: JSON.stringify({ role: "Admin", account: adminName, ...getRequestGeoMetadata(request) }),
             ipAddress: ip,
+          },
+        });
+
+        await tx.adminActionLog.create({
+          data: {
+            adminName,
+            action: "OWNER_ADMIN_REVIEW_CONTEXT",
+            targetType: "transaction",
+            targetTxId: transactionId,
+            targetUserId: txRecord.userId,
+            detail: "Admin withdrawal review context",
+            metadata: JSON.stringify({ role: "Admin", account: adminName, ...getRequestGeoMetadata(request) }),
+            ipAddress: ip || "unknown",
           },
         });
 

@@ -1,0 +1,180 @@
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  engineType   = "client"
+  runtime      = "cloudflare"
+  moduleFormat = "esm"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+model User {
+  id             String             @id @default(cuid())
+  phone          String             @unique
+  passwordHash   String
+  inviteCodeUsed String             @default("")
+  isFrozen       Boolean            @default(false)
+  isAdmin        Boolean            @default(false)
+  isVerified     Boolean            @default(false)
+  bank           String?
+  accountNumber  String?
+  accountName    String?
+  createdAt      DateTime           @default(now())
+  updatedAt      DateTime           @updatedAt
+  wallet         Wallet?
+  transactions   Transaction[]
+  notifications  UserNotification[]
+}
+
+model Wallet {
+  id        String         @id @default(cuid())
+  userId    String         @unique
+  user      User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  usdt      Decimal        @default(0) @db.Decimal(20, 4)
+  idr       Decimal        @default(0) @db.Decimal(20, 0)
+  btc       Decimal        @default(0) @db.Decimal(20, 8)
+  eth       Decimal        @default(0) @db.Decimal(20, 8)
+  ht        Decimal        @default(0) @db.Decimal(20, 4)
+  test      Decimal        @default(0) @db.Decimal(20, 4)
+  createdAt DateTime       @default(now())
+  updatedAt DateTime       @updatedAt
+  ledger    WalletLedger[]
+}
+
+model WalletLedger {
+  id           String   @id @default(cuid())
+  walletId     String
+  wallet       Wallet   @relation(fields: [walletId], references: [id], onDelete: Cascade)
+  asset        String
+  debit        Decimal  @default(0) @db.Decimal(20, 8)
+  credit       Decimal  @default(0) @db.Decimal(20, 8)
+  balanceAfter Decimal  @db.Decimal(20, 8)
+  refType      String
+  refId        String?
+  description  String?
+  createdBy    String?
+  createdAt    DateTime @default(now())
+
+  @@index([walletId, createdAt]) // AUDIT-FIX: composite for ledger listing with ordering
+  @@index([refType, refId])
+  @@index([createdAt])
+}
+
+model Transaction {
+  id             String    @id @default(cuid())
+  userId         String
+  user           User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type           String
+  amount         Decimal   @db.Decimal(20, 8)
+  status         String    @default("pending")
+  detail         String?
+  proofUrl       String?
+  asset          String?
+  bank           String?
+  accountNumber  String?
+  accountName    String?
+  reviewedBy     String?
+  reviewedAt     DateTime?
+  rejectReason   String?
+  idempotencyKey String?   @unique
+  createdAt      DateTime  @default(now())
+
+  @@index([userId]) // user transaction listing
+  @@index([userId, createdAt]) // AUDIT-FIX: composite for user tx history
+  @@index([createdAt]) // ordering
+  @@index([status]) // status filtering
+  @@index([type]) // type filtering
+  @@index([type, status]) // AUDIT-FIX: composite for admin pending queries
+  @@index([userId, type, status]) // AUDIT-FIX: composite for specific tx lookups
+  @@index([idempotencyKey])
+}
+
+model AdminSettings {
+  id             String   @id @default(cuid())
+  winRate        Decimal  @default(50) @db.Decimal(5, 2)
+  isGlobalFrozen Boolean  @default(false)
+  updatedAt      DateTime @updatedAt
+
+  @@index([id]) // AUDIT-FIX: enforce singleton pattern at app level
+}
+
+model NewsFeed {
+  id        String   @id @default(cuid())
+  username  String
+  amount    Decimal  @db.Decimal(20, 8)
+  currency  String
+  message   String
+  createdAt DateTime @default(now())
+
+  @@index([createdAt]) // AUDIT-FIX: for feed ordering
+}
+
+model AdminActionLog {
+  id           String   @id @default(cuid())
+  adminName    String
+  action       String
+  targetType   String?
+  targetUserId String?
+  targetTxId   String?
+  amount       Decimal? @db.Decimal(20, 8)
+  asset        String?
+  detail       String?
+  metadata     String?
+  ipAddress    String?
+  createdAt    DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([action])
+  @@index([targetUserId])
+  @@index([action, createdAt]) // AUDIT-FIX: composite for audit filtering
+  @@index([targetUserId, createdAt]) // AUDIT-FIX: for user-specific audit trails
+}
+
+model UserNotification {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title     String
+  body      String
+  type      String   @default("info")
+  read      Boolean  @default(false)
+  refType   String?
+  refId     String?
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+  @@index([userId, read]) // AUDIT-FIX: composite for unread count + listing
+  @@index([read])
+  @@index([createdAt])
+}
+
+model IdempotencyKey {
+  id     String   @id @default(cuid())
+  key    String   @unique
+  action String
+  result String?
+  usedAt DateTime @default(now())
+
+  @@index([key])
+}
+
+model InvestmentAgreement {
+  id               String   @id @default(uuid()) @db.Uuid
+  agreementNo      String   @unique @map("agreement_no")
+  fullName         String   @map("full_name")
+  address          String
+  phone            String
+  investmentAmount Decimal  @map("investment_amount") @db.Decimal(20, 2)
+  ktpUrl           String   @map("ktp_url")
+  signatureUrl     String   @map("signature_url")
+  status           String   @default("SIGNED")
+  createdAt        DateTime @default(now()) @map("created_at")
+  updatedAt        DateTime @updatedAt @map("updated_at")
+
+  @@index([createdAt])
+  @@map("investment_agreements")
+}

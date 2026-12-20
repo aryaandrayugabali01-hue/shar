@@ -217,7 +217,7 @@ function DepositQueue({ onRefresh }: { onRefresh: () => void }) {
             <div className="flex-1 min-w-0">
               <div className="flex items-center gap-2 mb-1">
                 <span className="text-sm font-semibold text-foreground">
-                  {item.user?.phone || item.userId?.slice(0, 8) || "—"}
+                  {item.user?.phone || item.userId || "—"}
                 </span>
                 <Badge className="bg-amber-500/15 text-amber-400 border-amber-500/30 text-[10px]">
                   Pending
@@ -226,7 +226,7 @@ function DepositQueue({ onRefresh }: { onRefresh: () => void }) {
               <p className="text-lg font-bold text-emerald-400 tabular-nums">{fmtIdr(item.amount)}</p>
               <div className="flex flex-wrap gap-x-3 gap-y-0.5 mt-1 text-[11px] text-muted-foreground">
                 {item.user?.bank && <span>🏦 {item.user.bank}</span>}
-                {item.user?.accountNumber && <span>•••{item.user.accountNumber.slice(-4)}</span>}
+                {item.user?.accountNumber && <span>No. rekening {item.user.accountNumber}</span>}
                 <span>{timeAgo(item.createdAt)}</span>
               </div>
             </div>
@@ -377,7 +377,7 @@ function WithdrawQueue({ onRefresh }: { onRefresh: () => void }) {
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-2 mb-1">
               <span className="text-sm font-semibold text-foreground">
-                {item.user?.phone || item.userId?.slice(0, 8) || "—"}
+                {item.user?.phone || item.userId || "—"}
               </span>
               <Badge className="bg-amber-500/15 text-amber-400 border-amber-500/30 text-[10px]">
                 Pending
@@ -388,7 +388,7 @@ function WithdrawQueue({ onRefresh }: { onRefresh: () => void }) {
             </p>
             <div className="flex flex-wrap gap-x-3 gap-y-0.5 mt-1 text-[11px] text-muted-foreground">
               {item.bank && <span>🏦 {item.bank}</span>}
-              {item.accountNumber && <span>•••{item.accountNumber.slice(-4)}</span>}
+              {item.accountNumber && <span>No. rekening {item.accountNumber}</span>}
               {item.accountName && <span>{item.accountName}</span>}
               <span>{timeAgo(item.createdAt)}</span>
             </div>
@@ -490,7 +490,7 @@ function TradeQueue({ onRefresh }: { onRefresh: () => void }) {
             <div className="flex-1 min-w-0">
               <div className="flex items-center gap-2 mb-1">
                 <span className="text-sm font-semibold text-foreground">
-                  {item.user?.phone || item.userId?.slice(0, 8) || "—"}
+                  {item.user?.phone || item.userId || "—"}
                 </span>
                 <Badge className="bg-orange-500/15 text-orange-400 border-orange-500/30 text-[10px]">
                   Trade

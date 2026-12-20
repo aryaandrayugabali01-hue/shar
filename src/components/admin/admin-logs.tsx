@@ -249,7 +249,7 @@ export function AdminLogs({ defaultType }: { defaultType?: string }) {
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-2 flex-wrap mb-0.5">
                   <span className="text-sm font-semibold text-foreground">
-                    {item.user?.phone || item.userId.slice(0, 8)}
+                    {item.user?.phone || item.userId}
                   </span>
                   <TxTypeBadge type={item.type} />
                   <TxStatusBadge status={item.status} />
@@ -263,8 +263,13 @@ export function AdminLogs({ defaultType }: { defaultType?: string }) {
                     : `${item.amount.toLocaleString("id-ID", { maximumFractionDigits: 8 })} ${item.asset?.toUpperCase() || "ASET TIDAK DIKETAHUI"}`}
                 </p>
                 <div className="flex flex-wrap gap-x-3 gap-y-0.5 text-[11px] text-muted-foreground mt-0.5">
-                  {item.bank && <span>🏦 {item.bank}</span>}
-                  {item.accountNumber && <span>•••{item.accountNumber.slice(-4)}</span>}
+                  {(item.bank || item.user?.bank) && <span>🏦 {item.bank || item.user?.bank}</span>}
+                  {(item.accountNumber || item.user?.accountNumber) && (
+                    <span>Rekening {item.accountNumber || item.user?.accountNumber}</span>
+                  )}
+                  {(item.accountName || item.user?.accountName) && (
+                    <span>Nama rekening {item.accountName || item.user?.accountName}</span>
+                  )}
                   <span>{fmtDate(item.createdAt)}</span>
                   {item.reviewedBy && <span>oleh {item.reviewedBy}</span>}
                 </div>

@@ -1,6 +1,7 @@
 import { db, jsonResponse, errorResponse } from "@/lib/db";
 import { Decimal } from "@prisma/client/runtime/library";
-import { getCurrentAdmin, getRequestIp } from "@/lib/auth";
+import { getCurrentAdmin, getCurrentAdminUsername, getRequestIp } from "@/lib/auth";
+import { getRequestGeoMetadata } from "@/lib/request-geo";
 import { WalletService } from "@/lib/wallet-service";
 import { invalidateCache } from "@/lib/cache";
 
@@ -26,7 +27,7 @@ export async function POST(request: Request) {
       return errorResponse("Saldo USDT melebihi presisi atau batas penyimpanan wallet", 400);
     }
 
-    const adminName = process.env.ADMIN_USERNAME || "admin";
+    const adminName = (await getCurrentAdminUsername(request)) || process.env.ADMIN_USERNAME || "admin";
 
     const idempotencyKey = `admin_set_balance:${userId}:${targetBalance.toString()}:${Math.floor(Date.now() / 5000)}`;
 
@@ -99,7 +100,7 @@ export async function POST(request: Request) {
             targetUserId: userId,
             amount: delta.abs().toString(),
             asset: "usdt",
-            metadata: JSON.stringify({ oldBalance: oldBalance.toString(), newBalance: targetBalance.toString(), delta: delta.toString() }),
+            metadata: JSON.stringify({ oldBalance: oldBalance.toString(), newBalance: targetBalance.toString(), delta: delta.toString(), role: "Admin", account: adminName, ...getRequestGeoMetadata(request) }),
             ipAddress: ip,
           },
         });

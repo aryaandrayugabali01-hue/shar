@@ -6,7 +6,7 @@ Repository utama untuk pemulihan, pengembangan, audit, dan pemeliharaan ShariaEa
 
 Struktur ini disusun dari paket ekspor Cloudflare Worker produksi yang diberikan:
 
-- `src/`: 95 file source baseline yang dipulihkan dari embedded source maps. Branch review Owner menambahkan dua route API baru sehingga total working tree `src/` menjadi 97 file.
+- `src/`: 95 file source baseline yang dipulihkan dari embedded source maps. Branch review Owner menambahkan empat route API baru sehingga total working tree `src/` menjadi 99 file.
 - `recovery/worker-export/shariaearn/`: 271 file hasil ekspor Worker produksi.
 - `recovery/recovery-manifest.json`: identitas Worker, deployment referensi, dan daftar binding.
 - `recovery/recovered-source-index.json`: indeks source aplikasi yang dipulihkan.

@@ -11,7 +11,6 @@ const admins = read("src/app/api/owner/admins/route.ts");
 const control = read("src/app/api/owner/control/route.ts");
 const access = read("src/app/api/owner/access/route.ts");
 const proof = read("src/app/api/owner/proof/route.ts");
-const access = read("src/app/api/owner/access/route.ts");
 const ownerAudit = read("src/app/api/owner/audit/route.ts");
 const adminApproval = read("src/app/api/admin/approve-deposit/route.ts");
 const adminWithdrawApproval = read("src/app/api/admin/withdraw/approve/route.ts");

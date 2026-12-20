@@ -3,16 +3,86 @@
 import { useCallback, useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import {
+  Activity,
   ArrowDownToLine,
   ArrowUpFromLine,
-  RefreshCw,
-  LogOut,
+  CalendarDays,
+  CheckCircle2,
+  ChevronDown,
+  ClipboardList,
+  Home,
   LockKeyhole,
+  LogOut,
+  RefreshCw,
+  ReceiptText,
+  Search,
+  Settings,
+  ShieldAlert,
   ShieldCheck,
-  Clock3,
+  Users,
 } from "lucide-react";
 
 type ActivityType = "all" | "deposit" | "withdraw";
+type OwnerTab = "home" | "transactions" | "admins" | "system";
+
+type OwnerActivityItem = {
+  id: string;
+  type: "deposit" | "withdraw";
+  amount: number;
+  status: string;
+  asset: string | null;
+  bank: string | null;
+  accountNumber: string | null;
+  reviewedBy: string | null;
+  reviewedAt: string | null;
+  createdAt: string;
+  userPhone: string | null;
+  proofUrl: string | null;
+};
+
+type OwnerActivityData = {
+  items: OwnerActivityItem[];
+  total: number;
+  limit: number;
+  offset: number;
+  summary: {
+    deposits: { count: number; amount: number };
+    withdrawals: {
+      count: number;
+      byAsset: Array<{ asset: string; amount: number; count: number }>;
+    };
+  };
+};
+
+type OwnerAuditItem = {
+  id: string;
+  adminName: string;
+  action: string;
+  targetType: string | null;
+  targetTxId: string | null;
+  targetUserId: string | null;
+  amount: number | null;
+  asset: string | null;
+  detail: string | null;
+  ipAddress: string | null;
+  createdAt: string;
+};
+
+type OwnerAdminSlot = {
+  id: string;
+  label: string;
+  configured: boolean;
+  configurationState: "ready" | "incomplete" | "missing";
+};
+
+type OwnerProof = { url: string; title: string };
+
+const OWNER_NAV = [
+  { key: "home", label: "Home", icon: Home },
+  { key: "transactions", label: "Transaksi", icon: ReceiptText },
+  { key: "admins", label: "Kelola Admin", icon: Users },
+  { key: "system", label: "Kontrol Sistem", icon: Settings },
+] as const;
 
 async function fetchOwner(
   url: string,
@@ -44,9 +114,7 @@ async function readOwnerJson<T>(response: Response, context: string): Promise<T>
     if (status >= 500) {
       throw new Error(`${context}: server mengembalikan HTTP ${status}. ID pemeriksaan: ${response.headers.get("x-request-id") || "tidak tersedia"}.`);
     }
-    if (status === 404) {
-      throw new Error(`${context}: endpoint tidak ditemukan (HTTP 404).`);
-    }
+    if (status === 404) throw new Error(`${context}: endpoint tidak ditemukan (HTTP 404).`);
     throw new Error(`${context}: server mengirim respons non-JSON (HTTP ${status}).`);
   }
 
@@ -57,52 +125,21 @@ async function readOwnerJson<T>(response: Response, context: string): Promise<T>
   }
 }
 
-type OwnerActivityItem = {
-  id: string;
-  type: "deposit" | "withdraw";
-  amount: number;
-  status: string;
-  asset: string | null;
-  bank: string | null;
-  accountNumber: string | null;
-  reviewedBy: string | null;
-  reviewedAt: string | null;
-  createdAt: string;
-  userPhone: string | null;
-};
-
-type OwnerActivityData = {
-  items: OwnerActivityItem[];
-  total: number;
-  limit: number;
-  offset: number;
-  summary: {
-    deposits: { count: number; amount: number };
-    withdrawals: {
-      count: number;
-      byAsset: Array<{ asset: string; amount: number; count: number }>;
-    };
-  };
-};
-
 function formatAmount(item: OwnerActivityItem): string {
   const currency = (item.asset || (item.type === "deposit" ? "IDR" : "ASET TIDAK DIKETAHUI")).toUpperCase();
   const amount = Number(item.amount || 0);
-  if (currency === "IDR") {
-    return "Rp" + amount.toLocaleString("id-ID", { maximumFractionDigits: 0 });
-  }
+  if (currency === "IDR") return "Rp" + amount.toLocaleString("id-ID", { maximumFractionDigits: 0 });
   return amount.toLocaleString("id-ID", { maximumFractionDigits: 8 }) + " " + currency;
 }
 
 function formatAssetTotal(amount: number, asset: string): string {
-  const normalized = asset.toLowerCase();
   const formatted = Number(amount || 0).toLocaleString("id-ID", {
-    maximumFractionDigits: normalized === "idr" ? 0 : 8,
+    maximumFractionDigits: asset.toLowerCase() === "idr" ? 0 : 8,
   });
-  return normalized === "idr" ? "Rp" + formatted : formatted + " " + asset.toUpperCase();
+  return asset.toLowerCase() === "idr" ? "Rp" + formatted : formatted + " " + asset.toUpperCase();
 }
 
-function formatDate(value: string | null): string {
+function formatDate(value: string | null | undefined): string {
   if (!value) return "Belum tercatat";
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return "Belum tercatat";
@@ -116,29 +153,46 @@ function formatDate(value: string | null): string {
   });
 }
 
+function safeProofUrl(value: string | null): string | null {
+  if (!value) return null;
+  try {
+    const url = new URL(value);
+    if (url.protocol !== "https:" || url.hostname !== "res.cloudinary.com") return null;
+    return url.toString();
+  } catch {
+    return null;
+  }
+}
+
 function SummaryCard({
   title,
-  count,
+  value,
   description,
-  kind,
+  icon: Icon,
 }: {
   title: string;
-  count: number;
+  value: string;
   description: string;
-  kind: "deposit" | "withdraw";
+  icon: typeof ArrowDownToLine;
 }) {
-  const Icon = kind === "deposit" ? ArrowDownToLine : ArrowUpFromLine;
   return (
     <section className="rounded-2xl border border-border bg-card p-4">
       <div className="flex items-center gap-2 text-muted-foreground">
         <Icon className="h-4 w-4" />
         <p className="text-xs font-medium">{title}</p>
       </div>
-      <p className="mt-3 text-2xl font-bold tabular-nums text-foreground">
-        {count.toLocaleString("id-ID")}
-      </p>
+      <p className="mt-3 text-2xl font-bold tabular-nums text-foreground">{value}</p>
       <p className="mt-1 text-xs text-muted-foreground">{description}</p>
     </section>
+  );
+}
+
+function EmptyState({ message }: { message: string }) {
+  return (
+    <div className="rounded-xl border border-dashed border-border px-4 py-10 text-center">
+      <ClipboardList className="mx-auto h-6 w-6 text-muted-foreground" />
+      <p className="mt-3 text-sm font-medium">{message}</p>
+    </div>
   );
 }
 
@@ -147,8 +201,10 @@ export function OwnerView() {
   const [password, setPassword] = useState("");
   const [authenticated, setAuthenticated] = useState(false);
   const [checkingSession, setCheckingSession] = useState(true);
-  const [loading, setLoading] = useState(false);
   const [loggingIn, setLoggingIn] = useState(false);
+  const [activeTab, setActiveTab] = useState<OwnerTab>("home");
+
+  const [loading, setLoading] = useState(false);
   const [filter, setFilter] = useState<ActivityType>("all");
   const [offset, setOffset] = useState(0);
   const [searchInput, setSearchInput] = useState("");
@@ -158,11 +214,21 @@ export function OwnerView() {
   const [dateFrom, setDateFrom] = useState("");
   const [dateTo, setDateTo] = useState("");
   const [activity, setActivity] = useState<OwnerActivityData | null>(null);
-  const [error, setError] = useState("");
+  const [activityError, setActivityError] = useState("");
+
+  const [auditItems, setAuditItems] = useState<OwnerAuditItem[]>([]);
+  const [auditLoading, setAuditLoading] = useState(false);
+  const [auditError, setAuditError] = useState("");
+
+  const [adminSlots, setAdminSlots] = useState<OwnerAdminSlot[]>([]);
+  const [adminsLoading, setAdminsLoading] = useState(false);
+  const [adminsError, setAdminsError] = useState("");
+  const [proof, setProof] = useState<OwnerProof | null>(null);
+  const [logoutError, setLogoutError] = useState("");
 
   const loadActivity = useCallback(async () => {
     setLoading(true);
-    setError("");
+    setActivityError("");
     try {
       const params = new URLSearchParams({
         type: filter,
@@ -172,6 +238,7 @@ export function OwnerView() {
       if (dateFrom) params.set("from", dateFrom);
       if (dateTo) params.set("to", dateTo);
       if (search) params.set("search", search);
+
       const response = await fetchOwner(
         "/api/owner/activity?" + params.toString(),
         { credentials: "include", cache: "no-store" },
@@ -186,18 +253,77 @@ export function OwnerView() {
         ok?: boolean;
         data?: OwnerActivityData;
         error?: string;
-        requestId?: string;
       }>(response, "Memuat aktivitas Owner");
       if (!response.ok || !body.ok || !body.data) {
         throw new Error(body.error || "Aktivitas belum dapat dimuat.");
       }
       setActivity(body.data);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Gagal memuat aktivitas Owner.");
+      setActivityError(cause instanceof Error ? cause.message : "Gagal memuat aktivitas Owner.");
     } finally {
       setLoading(false);
     }
   }, [filter, offset, dateFrom, dateTo, search]);
+
+  const loadAudit = useCallback(async () => {
+    setAuditLoading(true);
+    setAuditError("");
+    try {
+      const response = await fetchOwner(
+        "/api/owner/audit?limit=30&offset=0",
+        { credentials: "include", cache: "no-store" },
+        15000
+      );
+      if (response.status === 401) {
+        setAuthenticated(false);
+        setAuditItems([]);
+        return;
+      }
+      const body = await readOwnerJson<{
+        ok?: boolean;
+        data?: { items: OwnerAuditItem[]; total: number };
+        error?: string;
+      }>(response, "Memuat audit Owner");
+      if (!response.ok || !body.ok || !body.data) {
+        throw new Error(body.error || "Audit belum dapat dimuat.");
+      }
+      setAuditItems(body.data.items);
+    } catch (cause) {
+      setAuditError(cause instanceof Error ? cause.message : "Gagal memuat audit.");
+    } finally {
+      setAuditLoading(false);
+    }
+  }, []);
+
+  const loadAdmins = useCallback(async () => {
+    setAdminsLoading(true);
+    setAdminsError("");
+    try {
+      const response = await fetchOwner(
+        "/api/owner/admins",
+        { credentials: "include", cache: "no-store" },
+        12000
+      );
+      if (response.status === 401) {
+        setAuthenticated(false);
+        setAdminSlots([]);
+        return;
+      }
+      const body = await readOwnerJson<{
+        ok?: boolean;
+        data?: { slots: OwnerAdminSlot[] };
+        error?: string;
+      }>(response, "Memeriksa konfigurasi Admin");
+      if (!response.ok || !body.ok || !body.data) {
+        throw new Error(body.error || "Konfigurasi Admin belum dapat diperiksa.");
+      }
+      setAdminSlots(body.data.slots);
+    } catch (cause) {
+      setAdminsError(cause instanceof Error ? cause.message : "Gagal memeriksa konfigurasi Admin.");
+    } finally {
+      setAdminsLoading(false);
+    }
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -211,11 +337,11 @@ export function OwnerView() {
           setAuthenticated(true);
         } else if (response.status !== 401) {
           const body = await readOwnerJson<{ error?: string }>(response, "Memeriksa sesi Owner");
-          setError(body.error || "Sesi Owner belum dapat diperiksa.");
+          setLogoutError(body.error || "Sesi Owner belum dapat diperiksa.");
         }
       })
       .catch(() => {
-        if (active) setError("Koneksi ke server belum tersedia.");
+        if (active) setLogoutError("Koneksi ke server belum tersedia.");
       })
       .finally(() => {
         if (active) setCheckingSession(false);
@@ -229,10 +355,24 @@ export function OwnerView() {
     if (authenticated) void loadActivity();
   }, [authenticated, loadActivity]);
 
+  useEffect(() => {
+    if (authenticated && activeTab === "home") void loadAudit();
+    if (authenticated && activeTab === "admins") void loadAdmins();
+  }, [authenticated, activeTab, loadAudit, loadAdmins]);
+
+  useEffect(() => {
+    if (!proof) return;
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setProof(null);
+    };
+    window.addEventListener("keydown", closeOnEscape);
+    return () => window.removeEventListener("keydown", closeOnEscape);
+  }, [proof]);
+
   const handleLogin = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setLoggingIn(true);
-    setError("");
+    setLogoutError("");
     try {
       const response = await fetchOwner("/api/owner/login", {
         method: "POST",
@@ -241,29 +381,58 @@ export function OwnerView() {
         body: JSON.stringify({ username, password }),
       }, 15000);
       const body = await readOwnerJson<{ ok?: boolean; error?: string }>(response, "Login Owner");
-      if (!response.ok || !body.ok) {
-        throw new Error(body.error || "Login Owner gagal.");
-      }
+      if (!response.ok || !body.ok) throw new Error(body.error || "Login Owner gagal.");
       setPassword("");
       setAuthenticated(true);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Login Owner gagal.");
+      setLogoutError(cause instanceof Error ? cause.message : "Login Owner gagal.");
     } finally {
       setLoggingIn(false);
     }
   };
 
   const handleLogout = async () => {
-    await fetchOwner("/api/owner/logout", {
-      method: "POST",
-      credentials: "include",
-      cache: "no-store",
-    }).catch(() => undefined);
-    setAuthenticated(false);
-    setActivity(null);
-    setPassword("");
-    setUsername("");
-    setError("");
+    try {
+      const response = await fetchOwner("/api/owner/logout", {
+        method: "POST",
+        credentials: "include",
+        cache: "no-store",
+      });
+      if (!response.ok) throw new Error("Sesi Owner belum berhasil ditutup.");
+      setAuthenticated(false);
+      setActivity(null);
+      setAuditItems([]);
+      setAdminSlots([]);
+      setPassword("");
+      setUsername("");
+      setProof(null);
+      setLogoutError("");
+    } catch (cause) {
+      setLogoutError(cause instanceof Error ? cause.message : "Logout Owner gagal.");
+    }
+  };
+
+  const applyFilters = () => {
+    setOffset(0);
+    setSearch(searchInput.trim());
+    setDateFrom(dateFromInput);
+    setDateTo(dateToInput);
+  };
+
+  const resetFilters = () => {
+    setOffset(0);
+    setSearchInput("");
+    setDateFromInput("");
+    setDateToInput("");
+    setSearch("");
+    setDateFrom("");
+    setDateTo("");
+  };
+
+  const openProof = (item: OwnerActivityItem) => {
+    const url = safeProofUrl(item.proofUrl);
+    if (!url) return;
+    setProof({ url, title: "Bukti deposit " + item.id });
   };
 
   const summary = activity?.summary;
@@ -273,6 +442,7 @@ export function OwnerView() {
   const withdrawalDescription = withdrawalNominals
     ? "Total nominal: " + withdrawalNominals
     : "Belum ada withdrawal yang disetujui";
+  const totalApproved = (summary?.deposits.count || 0) + (summary?.withdrawals.count || 0);
 
   if (checkingSession) {
     return (
@@ -292,9 +462,9 @@ export function OwnerView() {
           <div className="mx-auto mb-4 grid h-14 w-14 place-items-center rounded-2xl bg-emerald-500/10">
             <LockKeyhole className="h-7 w-7 text-emerald-400" />
           </div>
-          <h1 className="text-center text-xl font-bold">Owner Activity</h1>
+          <h1 className="text-center text-xl font-bold">Owner Console</h1>
           <p className="mt-1 text-center text-sm text-muted-foreground">
-            Area khusus pemilik untuk memantau transaksi yang telah disetujui admin.
+            Area khusus pemilik untuk memantau aktivitas dan konfigurasi ShariaEarn++.
           </p>
           <form onSubmit={handleLogin} className="mt-6 space-y-3">
             <label className="block">
@@ -320,9 +490,9 @@ export function OwnerView() {
                 placeholder="Masukkan password Owner"
               />
             </label>
-            {error && (
+            {logoutError && (
               <p role="alert" className="rounded-lg border border-red-500/30 bg-red-500/10 p-3 text-xs text-red-300">
-                {error}
+                {logoutError}
               </p>
             )}
             <button
@@ -343,26 +513,30 @@ export function OwnerView() {
   }
 
   return (
-    <main className="min-h-screen bg-background text-foreground pb-10">
-      <header className="sticky top-0 z-20 border-b border-border bg-background/95 backdrop-blur">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-4">
+    <main className="min-h-screen bg-background text-foreground pb-24 md:pb-8">
+      <header className="sticky top-0 z-30 border-b border-border bg-background/95 backdrop-blur">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3.5">
           <div className="flex min-w-0 items-center gap-3">
             <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-emerald-500/10">
               <ShieldCheck className="h-5 w-5 text-emerald-400" />
             </div>
             <div className="min-w-0">
-              <h1 className="truncate text-base font-bold">Owner Activity</h1>
-              <p className="text-[11px] text-muted-foreground">Monitoring persetujuan deposit & withdrawal</p>
+              <p className="text-[10px] font-semibold uppercase tracking-[0.22em] text-emerald-400">ShariaEarn++</p>
+              <h1 className="truncate text-base font-bold">Owner Console</h1>
             </div>
           </div>
           <div className="flex shrink-0 items-center gap-2">
             <button
-              onClick={() => void loadActivity()}
-              disabled={loading}
+              onClick={() => {
+                if (activeTab === "home") { void loadActivity(); void loadAudit(); }
+                else if (activeTab === "transactions") void loadActivity();
+                else if (activeTab === "admins") void loadAdmins();
+              }}
+              disabled={loading || auditLoading || adminsLoading}
               className="grid h-9 w-9 place-items-center rounded-lg border border-border text-muted-foreground hover:text-foreground disabled:opacity-50"
-              aria-label="Muat ulang aktivitas"
+              aria-label="Muat ulang halaman"
             >
-              <RefreshCw className={"h-4 w-4 " + (loading ? "animate-spin" : "")} />
+              <RefreshCw className={"h-4 w-4 " + (loading || auditLoading || adminsLoading ? "animate-spin" : "")} />
             </button>
             <button
               onClick={() => void handleLogout()}
@@ -373,250 +547,422 @@ export function OwnerView() {
             </button>
           </div>
         </div>
+        <nav className="mx-auto hidden max-w-6xl gap-1 px-4 pb-3 md:flex" aria-label="Navigasi Owner">
+          {OWNER_NAV.map((item) => {
+            const Icon = item.icon;
+            const active = activeTab === item.key;
+            return (
+              <button
+                key={item.key}
+                type="button"
+                onClick={() => setActiveTab(item.key)}
+                aria-current={active ? "page" : undefined}
+                className={"flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-semibold transition-colors " +
+                  (active ? "border border-emerald-500/30 bg-emerald-500/10 text-emerald-400" : "border border-transparent text-muted-foreground hover:bg-card hover:text-foreground")}
+              >
+                <Icon className="h-4 w-4" />
+                {item.label}
+              </button>
+            );
+          })}
+        </nav>
       </header>
 
       <div className="mx-auto max-w-6xl space-y-5 px-4 py-5">
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <SummaryCard
-            title="Deposit disetujui"
-            count={summary?.deposits.count || 0}
-            description={"Total nominal: Rp" + Number(summary?.deposits.amount || 0).toLocaleString("id-ID", { maximumFractionDigits: 0 })}
-            kind="deposit"
-          />
-          <SummaryCard
-            title="Withdrawal disetujui"
-            count={summary?.withdrawals.count || 0}
-            description={withdrawalDescription}
-            kind="withdraw"
-          />
-        </div>
-
-        <section className="rounded-2xl border border-border bg-card p-4">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <h2 className="text-sm font-semibold">Aktivitas yang telah disetujui</h2>
-              <p className="mt-1 text-xs text-muted-foreground">
-                Hanya transaksi berstatus completed. Data rekening ditampilkan secara tersamarkan.
-              </p>
-            </div>
-            <div className="flex rounded-lg border border-border bg-background p-1">
-              {([
-                ["all", "Semua"],
-                ["deposit", "Deposit"],
-                ["withdraw", "Withdrawal"],
-              ] as [ActivityType, string][]).map(([value, label]) => (
-                <button
-                  key={value}
-                  onClick={() => {
-                    setOffset(0);
-                    setFilter(value);
-                  }}
-                  className={
-                    "rounded-md px-3 py-1.5 text-xs font-medium transition-colors " +
-                    (filter === value ? "bg-emerald-600 text-white" : "text-muted-foreground hover:text-foreground")
-                  }
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
+        {logoutError && (
+          <div role="alert" className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-200">
+            {logoutError}
           </div>
+        )}
 
-          <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(220px,1fr)_170px_170px_auto_auto]">
-            <label className="block">
-              <span className="mb-1.5 block text-xs text-muted-foreground">Cari transaksi</span>
-              <input
-                value={searchInput}
-                onChange={(event) => setSearchInput(event.target.value)}
-                onKeyDown={(event) => {
-                  if (event.key === "Enter") {
-                    event.preventDefault();
-                    setOffset(0);
-                    setSearch(searchInput.trim());
-                    setDateFrom(dateFromInput);
-                    setDateTo(dateToInput);
-                  }
-                }}
-                maxLength={100}
-                placeholder="ID, nomor HP, bank, rekening"
-                className="h-10 w-full rounded-lg border border-border bg-background px-3 text-xs outline-none focus:border-emerald-500"
-              />
-            </label>
-            <label className="block">
-              <span className="mb-1.5 block text-xs text-muted-foreground">Dari tanggal</span>
-              <input
-                type="date"
-                value={dateFromInput}
-                onChange={(event) => setDateFromInput(event.target.value)}
-                className="h-10 w-full rounded-lg border border-border bg-background px-3 text-xs outline-none focus:border-emerald-500"
-              />
-            </label>
-            <label className="block">
-              <span className="mb-1.5 block text-xs text-muted-foreground">Sampai tanggal</span>
-              <input
-                type="date"
-                value={dateToInput}
-                onChange={(event) => setDateToInput(event.target.value)}
-                min={dateFromInput || undefined}
-                className="h-10 w-full rounded-lg border border-border bg-background px-3 text-xs outline-none focus:border-emerald-500"
-              />
-            </label>
-            <button
-              onClick={() => {
-                setOffset(0);
-                setSearch(searchInput.trim());
-                setDateFrom(dateFromInput);
-                setDateTo(dateToInput);
-              }}
-              disabled={loading}
-              className="mt-auto h-10 rounded-lg bg-emerald-600 px-4 text-xs font-semibold text-white disabled:opacity-50"
-            >
-              Terapkan
-            </button>
-            <button
-              onClick={() => {
-                setOffset(0);
-                setSearchInput("");
-                setDateFromInput("");
-                setDateToInput("");
-                setSearch("");
-                setDateFrom("");
-                setDateTo("");
-              }}
-              disabled={loading}
-              className="mt-auto h-10 rounded-lg border border-border px-4 text-xs font-medium text-muted-foreground hover:text-foreground disabled:opacity-50"
-            >
-              Reset
-            </button>
-          </div>
-
-          {error && (
-            <div role="alert" className="mt-4 rounded-lg border border-red-500/30 bg-red-500/10 p-3 text-xs text-red-300">
-              {error}
-            </div>
-          )}
-
-          {loading ? (
-            <div className="flex items-center justify-center gap-2 py-12 text-sm text-muted-foreground">
-              <RefreshCw className="h-4 w-4 animate-spin" />
-              Memuat aktivitas...
-            </div>
-          ) : activity && activity.items.length > 0 ? (
-            <>
-              <div className="mt-4 hidden overflow-x-auto md:block">
-                <table className="w-full min-w-[760px] text-left text-xs">
-                  <thead className="border-b border-border text-muted-foreground">
-                    <tr>
-                      <th className="px-3 py-3 font-medium">Jenis</th>
-                      <th className="px-3 py-3 font-medium">Nominal</th>
-                      <th className="px-3 py-3 font-medium">Pengguna</th>
-                      <th className="px-3 py-3 font-medium">Disetujui oleh</th>
-                      <th className="px-3 py-3 font-medium">Waktu persetujuan</th>
-                      <th className="px-3 py-3 font-medium">Rekening</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-border">
-                    {activity.items.map((item) => (
-                      <tr key={item.id} className="hover:bg-background/50">
-                        <td className="px-3 py-3">
-                          <span className={"inline-flex rounded-full px-2 py-1 font-semibold " +
-                            (item.type === "deposit" ? "bg-emerald-500/10 text-emerald-400" : "bg-amber-500/10 text-amber-300")}>
-                            {item.type === "deposit" ? "Deposit" : "Withdrawal"}
-                          </span>
-                        </td>
-                        <td className="px-3 py-3 font-semibold tabular-nums">{formatAmount(item)}</td>
-                        <td className="px-3 py-3">{item.userPhone || "—"}</td>
-                        <td className="px-3 py-3">{item.reviewedBy || "Admin"}</td>
-                        <td className="px-3 py-3">{formatDate(item.reviewedAt)}</td>
-                        <td className="px-3 py-3">{item.bank || "—"} {item.accountNumber || ""}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+        {activeTab === "home" && (
+          <>
+            <div className="flex flex-wrap items-end justify-between gap-3">
+              <div>
+                <h2 className="text-lg font-bold">Ringkasan aktivitas</h2>
+                <p className="mt-1 text-xs text-muted-foreground">Ikhtisar transaksi yang sudah disetujui dan jejak tindakan Admin.</p>
               </div>
+              <span className="rounded-full border border-emerald-500/20 bg-emerald-500/10 px-3 py-1 text-[10px] font-semibold text-emerald-400">
+                Sesi Owner aktif
+              </span>
+            </div>
 
-              <div className="mt-4 space-y-3 md:hidden">
-                {activity.items.map((item) => (
-                  <article key={item.id} className="rounded-xl border border-border bg-background p-3">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className={"rounded-full px-2 py-1 text-[10px] font-semibold " +
-                        (item.type === "deposit" ? "bg-emerald-500/10 text-emerald-400" : "bg-amber-500/10 text-amber-300")}>
-                        {item.type === "deposit" ? "Deposit disetujui" : "Withdrawal disetujui"}
-                      </span>
-                      <span className="text-sm font-bold tabular-nums">{formatAmount(item)}</span>
-                    </div>
-                    <div className="mt-3 grid grid-cols-2 gap-3 text-xs">
-                      <div>
-                        <p className="text-muted-foreground">Pengguna</p>
-                        <p className="mt-1 font-medium">{item.userPhone || "—"}</p>
-                      </div>
-                      <div>
-                        <p className="text-muted-foreground">Disetujui oleh</p>
-                        <p className="mt-1 font-medium">{item.reviewedBy || "Admin"}</p>
-                      </div>
-                      <div className="col-span-2">
-                        <p className="text-muted-foreground">Waktu persetujuan</p>
-                        <p className="mt-1 flex items-center gap-1.5 font-medium">
-                          <Clock3 className="h-3.5 w-3.5 text-muted-foreground" />
-                          {formatDate(item.reviewedAt)}
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+              <SummaryCard
+                title="Deposit disetujui"
+                value={(summary?.deposits.count || 0).toLocaleString("id-ID")}
+                description={"Total nominal: Rp" + Number(summary?.deposits.amount || 0).toLocaleString("id-ID", { maximumFractionDigits: 0 })}
+                icon={ArrowDownToLine}
+              />
+              <SummaryCard
+                title="Withdrawal disetujui"
+                value={(summary?.withdrawals.count || 0).toLocaleString("id-ID")}
+                description={withdrawalDescription}
+                icon={ArrowUpFromLine}
+              />
+              <SummaryCard
+                title="Total transaksi disetujui"
+                value={totalApproved.toLocaleString("id-ID")}
+                description="Deposit dan withdrawal selesai"
+                icon={Activity}
+              />
+            </div>
+
+            <section className="rounded-2xl border border-border bg-card p-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h3 className="text-sm font-semibold">Audit Admin terbaru</h3>
+                  <p className="mt-1 text-xs text-muted-foreground">Aktivitas yang sudah tercatat pada AdminActionLog.</p>
+                </div>
+                <span className="text-[10px] text-muted-foreground">Maksimal 30 catatan terakhir</span>
+              </div>
+              {auditError && <p role="alert" className="mt-3 text-xs text-red-300">{auditError}</p>}
+              {auditLoading ? (
+                <div className="flex items-center justify-center gap-2 py-8 text-xs text-muted-foreground">
+                  <RefreshCw className="h-4 w-4 animate-spin" /> Memuat audit...
+                </div>
+              ) : auditItems.length ? (
+                <div className="mt-3 divide-y divide-border">
+                  {auditItems.slice(0, 8).map((item) => (
+                    <article key={item.id} className="grid gap-2 py-3 sm:grid-cols-[minmax(0,1fr)_auto]">
+                      <div className="min-w-0">
+                        <p className="break-words text-xs font-semibold">{item.action.replaceAll("_", " ")}</p>
+                        <p className="mt-1 break-words text-xs text-muted-foreground">{item.detail || item.targetType || "Tindakan Admin"}</p>
+                        <p className="mt-1 text-[10px] text-muted-foreground">
+                          {item.adminName} {item.ipAddress ? "· IP " + item.ipAddress : ""}
                         </p>
                       </div>
-                      {(item.bank || item.accountNumber) && (
-                        <div className="col-span-2">
-                          <p className="text-muted-foreground">Rekening</p>
-                          <p className="mt-1 font-medium">{item.bank || "—"} {item.accountNumber || ""}</p>
+                      <time className="text-[10px] text-muted-foreground sm:text-right">{formatDate(item.createdAt)}</time>
+                    </article>
+                  ))}
+                </div>
+              ) : (
+                <div className="py-8 text-center text-xs text-muted-foreground">
+                  {auditError ? "Audit belum dapat ditampilkan." : "Belum ada catatan audit Admin."}
+                </div>
+              )}
+            </section>
+
+            <section className="rounded-2xl border border-border bg-card p-4">
+              <div className="flex items-center justify-between gap-3">
+                <div>
+                  <h3 className="text-sm font-semibold">Transaksi terbaru</h3>
+                  <p className="mt-1 text-xs text-muted-foreground">Hanya transaksi deposit dan withdrawal yang telah disetujui.</p>
+                </div>
+                <button onClick={() => setActiveTab("transactions")} className="text-xs font-semibold text-emerald-400">
+                  Lihat semua
+                </button>
+              </div>
+              {activity?.items.slice(0, 5).map((item) => (
+                <div key={item.id} className="flex items-center justify-between gap-3 border-b border-border py-3 last:border-0">
+                  <div className="min-w-0">
+                    <p className="text-xs font-semibold">{item.type === "deposit" ? "Deposit" : "Withdrawal"}</p>
+                    <p className="mt-1 truncate text-[10px] text-muted-foreground">{item.userPhone || "Pengguna"} · {formatDate(item.reviewedAt)}</p>
+                  </div>
+                  <p className="shrink-0 text-xs font-bold tabular-nums">{formatAmount(item)}</p>
+                </div>
+              ))}
+              {(!activity || activity.items.length === 0) && (
+                <p className="py-7 text-center text-xs text-muted-foreground">
+                  {loading ? "Memuat transaksi..." : "Belum ada transaksi disetujui."}
+                </p>
+              )}
+              {activityError && <p role="alert" className="mt-2 text-xs text-red-300">{activityError}</p>}
+            </section>
+          </>
+        )}
+
+        {activeTab === "transactions" && (
+          <section className="rounded-2xl border border-border bg-card p-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 className="text-lg font-bold">Monitoring transaksi</h2>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  Transaksi completed. Nomor rekening dan nomor HP ditampilkan tersamarkan.
+                </p>
+              </div>
+              <div className="flex rounded-lg border border-border bg-background p-1">
+                {([
+                  ["all", "Semua"],
+                  ["deposit", "Deposit"],
+                  ["withdraw", "Withdrawal"],
+                ] as [ActivityType, string][]).map(([value, label]) => (
+                  <button
+                    key={value}
+                    type="button"
+                    onClick={() => { setOffset(0); setFilter(value); }}
+                    aria-pressed={filter === value}
+                    className={"rounded-md px-3 py-1.5 text-xs font-medium transition-colors " +
+                      (filter === value ? "bg-emerald-600 text-white" : "text-muted-foreground hover:text-foreground")}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(220px,1fr)_170px_170px_auto_auto]">
+              <label className="block">
+                <span className="mb-1.5 block text-xs text-muted-foreground">Cari transaksi</span>
+                <div className="relative">
+                  <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                  <input
+                    value={searchInput}
+                    onChange={(event) => setSearchInput(event.target.value)}
+                    onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); applyFilters(); } }}
+                    maxLength={100}
+                    placeholder="ID, nomor HP, bank, rekening"
+                    className="h-10 w-full rounded-lg border border-border bg-background pl-9 pr-3 text-xs outline-none focus:border-emerald-500"
+                  />
+                </div>
+              </label>
+              <label className="block">
+                <span className="mb-1.5 block text-xs text-muted-foreground">Dari tanggal</span>
+                <input
+                  type="date"
+                  value={dateFromInput}
+                  onChange={(event) => setDateFromInput(event.target.value)}
+                  className="h-10 w-full rounded-lg border border-border bg-background px-3 text-xs outline-none focus:border-emerald-500"
+                />
+              </label>
+              <label className="block">
+                <span className="mb-1.5 block text-xs text-muted-foreground">Sampai tanggal</span>
+                <input
+                  type="date"
+                  value={dateToInput}
+                  onChange={(event) => setDateToInput(event.target.value)}
+                  min={dateFromInput || undefined}
+                  className="h-10 w-full rounded-lg border border-border bg-background px-3 text-xs outline-none focus:border-emerald-500"
+                />
+              </label>
+              <button onClick={applyFilters} disabled={loading} className="mt-auto h-10 rounded-lg bg-emerald-600 px-4 text-xs font-semibold text-white disabled:opacity-50">
+                Terapkan
+              </button>
+              <button onClick={resetFilters} disabled={loading} className="mt-auto h-10 rounded-lg border border-border px-4 text-xs font-medium text-muted-foreground hover:text-foreground disabled:opacity-50">
+                Reset
+              </button>
+            </div>
+
+            {activityError && (
+              <div role="alert" className="mt-4 rounded-lg border border-red-500/30 bg-red-500/10 p-3 text-xs text-red-300">{activityError}</div>
+            )}
+
+            {loading ? (
+              <div className="flex items-center justify-center gap-2 py-12 text-sm text-muted-foreground">
+                <RefreshCw className="h-4 w-4 animate-spin" /> Memuat transaksi...
+              </div>
+            ) : activity && activity.items.length > 0 ? (
+              <>
+                <div className="mt-4 hidden overflow-x-auto md:block">
+                  <table className="w-full min-w-[900px] text-left text-xs">
+                    <thead className="border-b border-border text-muted-foreground">
+                      <tr>
+                        <th className="px-3 py-3 font-medium">Jenis</th>
+                        <th className="px-3 py-3 font-medium">Nominal</th>
+                        <th className="px-3 py-3 font-medium">Pengguna</th>
+                        <th className="px-3 py-3 font-medium">Disetujui oleh</th>
+                        <th className="px-3 py-3 font-medium">Waktu persetujuan</th>
+                        <th className="px-3 py-3 font-medium">Rekening</th>
+                        <th className="px-3 py-3 font-medium">Bukti</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-border">
+                      {activity.items.map((item) => (
+                        <tr key={item.id} className="hover:bg-background/50">
+                          <td className="px-3 py-3">
+                            <span className={"inline-flex rounded-full px-2 py-1 font-semibold " +
+                              (item.type === "deposit" ? "bg-emerald-500/10 text-emerald-400" : "bg-amber-500/10 text-amber-300")}>
+                              {item.type === "deposit" ? "Deposit" : "Withdrawal"}
+                            </span>
+                          </td>
+                          <td className="px-3 py-3 font-semibold tabular-nums">{formatAmount(item)}</td>
+                          <td className="px-3 py-3">{item.userPhone || "—"}</td>
+                          <td className="px-3 py-3">{item.reviewedBy || "Admin"}</td>
+                          <td className="px-3 py-3">{formatDate(item.reviewedAt)}</td>
+                          <td className="px-3 py-3">{item.bank || "—"} {item.accountNumber || ""}</td>
+                          <td className="px-3 py-3">
+                            {safeProofUrl(item.proofUrl) ? (
+                              <button type="button" onClick={() => openProof(item)} className="font-semibold text-emerald-400 hover:text-emerald-300">Lihat bukti</button>
+                            ) : (
+                              <span className="text-muted-foreground">Tidak tersedia</span>
+                            )}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+
+                <div className="mt-4 space-y-2 md:hidden">
+                  {activity.items.map((item) => (
+                    <details key={item.id} className="group rounded-xl border border-border bg-background">
+                      <summary className="flex cursor-pointer list-none items-center justify-between gap-3 p-3 [&::-webkit-details-marker]:hidden">
+                        <div className="min-w-0">
+                          <span className={"inline-flex rounded-full px-2 py-1 text-[10px] font-semibold " +
+                            (item.type === "deposit" ? "bg-emerald-500/10 text-emerald-400" : "bg-amber-500/10 text-amber-300")}>
+                            {item.type === "deposit" ? "Deposit disetujui" : "Withdrawal disetujui"}
+                          </span>
+                          <p className="mt-1 truncate text-[10px] text-muted-foreground">{item.userPhone || "Pengguna"} · {formatDate(item.reviewedAt)}</p>
                         </div>
-                      )}
+                        <div className="flex shrink-0 items-center gap-2">
+                          <span className="text-xs font-bold tabular-nums">{formatAmount(item)}</span>
+                          <ChevronDown className="h-4 w-4 text-muted-foreground transition-transform group-open:rotate-180" />
+                        </div>
+                      </summary>
+                      <div className="grid grid-cols-2 gap-3 border-t border-border px-3 py-3 text-xs">
+                        <div><p className="text-muted-foreground">Disetujui oleh</p><p className="mt-1 font-medium">{item.reviewedBy || "Admin"}</p></div>
+                        <div><p className="text-muted-foreground">Tanggal dibuat</p><p className="mt-1 font-medium">{formatDate(item.createdAt)}</p></div>
+                        <div className="col-span-2"><p className="text-muted-foreground">Rekening</p><p className="mt-1 font-medium">{item.bank || "—"} {item.accountNumber || ""}</p></div>
+                        <div className="col-span-2">
+                          {safeProofUrl(item.proofUrl) ? (
+                            <button type="button" onClick={() => openProof(item)} className="font-semibold text-emerald-400">Lihat bukti deposit</button>
+                          ) : (
+                            <span className="text-muted-foreground">Bukti tidak tersedia pada data transaksi ini.</span>
+                          )}
+                        </div>
+                      </div>
+                    </details>
+                  ))}
+                </div>
+
+                <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+                  <p className="text-[11px] text-muted-foreground">
+                    Menampilkan {offset + 1}–{Math.min(offset + activity.items.length, activity.total)} dari {activity.total} transaksi
+                  </p>
+                  <div className="flex items-center gap-2">
+                    <button onClick={() => setOffset((value) => Math.max(0, value - 50))} disabled={offset === 0 || loading} className="rounded-lg border border-border px-3 py-2 text-xs disabled:opacity-40">Sebelumnya</button>
+                    <button onClick={() => setOffset((value) => value + 50)} disabled={offset + activity.items.length >= activity.total || loading} className="rounded-lg border border-border px-3 py-2 text-xs disabled:opacity-40">Berikutnya</button>
+                  </div>
+                </div>
+              </>
+            ) : (
+              <EmptyState message="Belum ada transaksi completed yang sesuai filter." />
+            )}
+          </section>
+        )}
+
+        {activeTab === "admins" && (
+          <section className="space-y-4">
+            <div>
+              <h2 className="text-lg font-bold">Kelola Admin</h2>
+              <p className="mt-1 text-xs text-muted-foreground">Pemeriksaan status konfigurasi akun Admin yang sudah tersedia.</p>
+            </div>
+            {adminsError && <p role="alert" className="rounded-lg border border-red-500/30 bg-red-500/10 p-3 text-xs text-red-300">{adminsError}</p>}
+            {adminsLoading ? (
+              <div className="flex items-center justify-center gap-2 py-10 text-sm text-muted-foreground"><RefreshCw className="h-4 w-4 animate-spin" /> Memeriksa konfigurasi...</div>
+            ) : (
+              <div className="grid gap-3 sm:grid-cols-2">
+                {adminSlots.map((slot) => (
+                  <article key={slot.id} className="rounded-2xl border border-border bg-card p-4">
+                    <div className="flex items-center justify-between gap-3">
+                      <div className="flex items-center gap-2">
+                        <div className="grid h-9 w-9 place-items-center rounded-xl bg-emerald-500/10"><Users className="h-4 w-4 text-emerald-400" /></div>
+                        <div><h3 className="text-sm font-semibold">{slot.label}</h3><p className="text-[10px] text-muted-foreground">Credential slot</p></div>
+                      </div>
+                      <span className={"rounded-full px-2.5 py-1 text-[10px] font-semibold " +
+                        (slot.configurationState === "ready" ? "bg-emerald-500/10 text-emerald-400" : slot.configurationState === "incomplete" ? "bg-amber-500/10 text-amber-300" : "bg-red-500/10 text-red-300")}>
+                        {slot.configurationState === "ready" ? "Siap" : slot.configurationState === "incomplete" ? "Tidak lengkap" : "Belum diatur"}
+                      </span>
                     </div>
+                    <p className="mt-4 text-xs text-muted-foreground">
+                      {slot.configured ? "Pasangan username dan password terdeteksi lengkap." : slot.configurationState === "incomplete" ? "Satu bagian konfigurasi tersedia; pasangan belum lengkap." : "Pasangan kredensial belum dikonfigurasi."}
+                    </p>
                   </article>
                 ))}
               </div>
-              <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-                <p className="text-[11px] text-muted-foreground">
-                  Menampilkan {offset + 1}–{Math.min(offset + activity.items.length, activity.total)} dari {activity.total} transaksi
-                </p>
-                <div className="flex items-center gap-2">
-                  <button
-                    onClick={() => setOffset((value) => Math.max(0, value - 50))}
-                    disabled={offset === 0 || loading}
-                    className="rounded-lg border border-border px-3 py-2 text-xs disabled:opacity-40"
-                  >
-                    Sebelumnya
-                  </button>
-                  <button
-                    onClick={() => setOffset((value) => value + 50)}
-                    disabled={offset + activity.items.length >= activity.total || loading}
-                    className="rounded-lg border border-border px-3 py-2 text-xs disabled:opacity-40"
-                  >
-                    Berikutnya
-                  </button>
+            )}
+            <div className="rounded-2xl border border-amber-500/25 bg-amber-500/5 p-4">
+              <div className="flex items-start gap-3">
+                <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 text-amber-300" />
+                <div>
+                  <h3 className="text-sm font-semibold">Pengelolaan kredensial belum tersedia di portal</h3>
+                  <p className="mt-1 text-xs leading-5 text-muted-foreground">
+                    ShariaEarn++ saat ini menggunakan dua slot kredensial Admin statis dari Cloudflare Worker Secrets. Portal hanya menampilkan status kelengkapan, tanpa membaca atau mengubah nilai secret. Pembuatan dan penonaktifan akun Admin dinamis memerlukan fondasi autentikasi dan penyimpanan yang belum tersedia pada paket recovery.
+                  </p>
                 </div>
               </div>
-            </>
-          ) : error ? (
-            <div className="py-12 text-center">
-              <p className="text-sm font-semibold text-red-300">Aktivitas belum dapat dimuat</p>
-              <p className="mt-1 text-xs text-muted-foreground">{error}</p>
-              <button
-                onClick={() => void loadActivity()}
-                className="mt-4 rounded-lg border border-border px-4 py-2 text-xs font-medium hover:bg-background"
-              >
-                Coba lagi
-              </button>
             </div>
-          ) : (
-            <div className="py-12 text-center">
-              <p className="text-sm font-medium">Belum ada transaksi yang disetujui</p>
-              <p className="mt-1 text-xs text-muted-foreground">
-                Aktivitas deposit dan withdrawal akan muncul setelah admin menyetujui transaksi.
+          </section>
+        )}
+
+        {activeTab === "system" && (
+          <section className="space-y-4">
+            <div>
+              <h2 className="text-lg font-bold">Kontrol Sistem</h2>
+              <p className="mt-1 text-xs text-muted-foreground">Status kesiapan kontrol operasional aplikasi.</p>
+            </div>
+            <div className="rounded-2xl border border-amber-500/25 bg-amber-500/5 p-4">
+              <div className="flex items-start gap-3">
+                <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 text-amber-300" />
+                <div>
+                  <h3 className="text-sm font-semibold">Pause / Resume belum tersedia</h3>
+                  <p className="mt-1 text-xs leading-5 text-muted-foreground">
+                    Source ShariaEarn++ yang dipulihkan belum memiliki endpoint kontrol sistem atau model persisten yang terverifikasi untuk menyimpan status pause/resume. Implementasi Nexus memakai tabel dan aturan backend tersendiri. Karena schema Prisma dan migration asli ShariaEarn++ tidak tersedia, kontrol ini belum diaktifkan pada branch ini.
+                  </p>
+                </div>
+              </div>
+            </div>
+            <div className="rounded-2xl border border-border bg-card p-4">
+              <div className="flex items-center gap-2">
+                <CheckCircle2 className="h-4 w-4 text-emerald-400" />
+                <h3 className="text-sm font-semibold">Batas perubahan aktif</h3>
+              </div>
+              <p className="mt-2 text-xs leading-5 text-muted-foreground">
+                Branch ini hanya membaca data Owner dan status konfigurasi Admin. Tidak ada endpoint mutasi kontrol sistem, perubahan Worker, perubahan database, atau perubahan konfigurasi produksi.
               </p>
             </div>
-          )}
-        </section>
-        <a href="/?admin" className="block text-center text-xs text-muted-foreground hover:text-foreground">
+          </section>
+        )}
+
+        <a href="/?admin" className="block pb-3 text-center text-xs text-muted-foreground hover:text-foreground">
           Kembali ke Admin Panel
         </a>
       </div>
+
+      <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-card/95 backdrop-blur-lg md:hidden" aria-label="Navigasi Owner">
+        <div className="mx-auto grid max-w-xl grid-cols-4 px-1 pb-[env(safe-area-inset-bottom)]">
+          {OWNER_NAV.map((item) => {
+            const Icon = item.icon;
+            const active = activeTab === item.key;
+            return (
+              <button
+                key={item.key}
+                type="button"
+                onClick={() => setActiveTab(item.key)}
+                aria-current={active ? "page" : undefined}
+                className={"flex min-w-0 flex-col items-center justify-center gap-1 py-2 text-[10px] font-semibold transition-colors " +
+                  (active ? "text-emerald-400" : "text-muted-foreground")}
+              >
+                <Icon className={"h-[18px] w-[18px] " + (active ? "scale-110" : "")} />
+                <span className="max-w-full truncate">{item.label}</span>
+              </button>
+            );
+          })}
+        </div>
+      </nav>
+
+      {proof && (
+        <div
+          className="fixed inset-0 z-[80] flex items-center justify-center bg-black/80 p-4"
+          role="presentation"
+          onMouseDown={(event) => { if (event.target === event.currentTarget) setProof(null); }}
+        >
+          <section
+            role="dialog"
+            aria-modal="true"
+            aria-label={proof.title}
+            className="w-full max-w-3xl overflow-hidden rounded-2xl border border-border bg-card shadow-2xl"
+          >
+            <div className="flex items-center justify-between gap-3 border-b border-border px-4 py-3">
+              <h3 className="text-sm font-semibold">{proof.title}</h3>
+              <button type="button" onClick={() => setProof(null)} className="rounded-lg border border-border px-3 py-1.5 text-xs">Tutup</button>
+            </div>
+            <div className="flex max-h-[75vh] items-center justify-center overflow-auto bg-black/20 p-3">
+              <img src={proof.url} alt={proof.title} className="max-h-[70vh] max-w-full object-contain" />
+            </div>
+          </section>
+        </div>
+      )}
     </main>
   );
 }

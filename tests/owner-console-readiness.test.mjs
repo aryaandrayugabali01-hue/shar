@@ -1,0 +1,70 @@
+import assert from "node:assert/strict";
+import { existsSync, readFileSync } from "node:fs";
+import test from "node:test";
+
+const read = (path) => readFileSync(new URL("../" + path, import.meta.url), "utf8");
+const view = read("src/components/views/owner-view.tsx");
+const activity = read("src/app/api/owner/activity/route.ts");
+const audit = read("src/app/api/owner/audit/route.ts");
+const admins = read("src/app/api/owner/admins/route.ts");
+
+test("Owner Console follows the four reference navigation sections", () => {
+  for (const tab of ['home', 'transactions', 'admins', 'system']) {
+    assert.ok(view.includes('key: "' + tab + '"'), "Missing Owner navigation tab: " + tab);
+  }
+  assert.match(view, /aria-label="Navigasi Owner"/);
+  assert.match(view, /owner|Owner Console/);
+});
+
+test("transaction monitoring keeps filters, pagination, masking, and mobile accordion", () => {
+  assert.match(view, /\/api\/owner\/activity/);
+  assert.match(view, /from/);
+  assert.match(view, /to/);
+  assert.match(view, /search/);
+  assert.match(view, /Sebelumnya/);
+  assert.match(view, /Berikutnya/);
+  assert.match(view, /<details key=\{item\.id\}/);
+  assert.match(activity, /t\."status" = 'completed'/);
+  assert.match(activity, /RIGHT\(p\.user_phone, 4\)/);
+  assert.match(activity, /RIGHT\(p\."accountNumber", 4\)/);
+});
+
+test("deposit proof viewing uses only the existing proof URL field", () => {
+  assert.match(activity, /t\."proofUrl" AS proof_url/);
+  assert.match(activity, /'proofUrl'/);
+  assert.match(view, /safeProofUrl/);
+  assert.match(view, /res\.cloudinary\.com/);
+  assert.match(view, /role="dialog"/);
+});
+
+test("Owner audit API is session-protected and read-only", () => {
+  assert.match(audit, /isOwner\(request\)/);
+  assert.match(audit, /adminActionLog\.findMany/);
+  assert.match(audit, /adminActionLog\.count/);
+  assert.match(audit, /orderBy: \{ createdAt: "desc" \}/);
+  assert.doesNotMatch(audit, /adminActionLog\.(create|update|upsert|delete)/);
+  assert.doesNotMatch(audit, /metadata:/);
+});
+
+test("Admin slot API reports readiness only and does not return credential values", () => {
+  assert.match(admins, /isOwner\(request\)/);
+  assert.match(admins, /ADMIN_USERNAME/);
+  assert.match(admins, /ADMIN_PASSWORD/);
+  assert.match(admins, /ADMIN_USERNAME2/);
+  assert.match(admins, /ADMIN_PASSWORD2/);
+  assert.match(admins, /configured: Boolean/);
+  assert.doesNotMatch(admins, /username:\s*process\.env|password:\s*process\.env/);
+  assert.doesNotMatch(admins, /JSON\.stringify\([^)]*process\.env/);
+});
+
+test("system pause/resume is explicitly not wired to a fabricated backend", () => {
+  assert.match(view, /Pause \/ Resume belum tersedia/);
+  assert.doesNotMatch(view, /\/api\/owner\/system/);
+  assert.doesNotMatch(view, /method:\s*["']POST["'][\s\S]*owner\/system/);
+});
+
+test("recovery gaps are not papered over with invented foundation files", () => {
+  assert.equal(existsSync(new URL("../package.json", import.meta.url)), false);
+  assert.equal(existsSync(new URL("../package-lock.json", import.meta.url)), false);
+  assert.equal(existsSync(new URL("../prisma/schema.prisma", import.meta.url)), false);
+});

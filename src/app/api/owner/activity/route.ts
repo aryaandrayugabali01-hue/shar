@@ -244,7 +244,7 @@ export async function GET(request: Request): Promise<Response> {
       return privateResponse({ ok: false, error: "Tanggal awal tidak boleh melewati tanggal akhir." }, 400);
     }
 
-    const cacheKey = "owner:activity:v3:" + JSON.stringify([type, limit, offset, dateFrom, dateTo, search]);
+    const cacheKey = "owner:activity:v4:" + JSON.stringify([type, limit, offset, dateFrom, dateTo, search]);
     const data = await remember(cacheKey, 5000, async () => {
       const rows = await db.$queryRawUnsafe<Array<{ data: OwnerActivityPayload }>>(
         OWNER_ACTIVITY_SQL,
@@ -271,6 +271,8 @@ export async function GET(request: Request): Promise<Response> {
         reviewerName,
         ...publicItem
       } = item;
+      void _userMetadata;
+      void _reviewerMetadata;
       return {
         ...publicItem,
         reviewedBy: publicItem.reviewedBy || reviewerName || null,

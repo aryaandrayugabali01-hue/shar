@@ -12,6 +12,10 @@ type AuditItem = {
   asset: string | null;
   detail: string | null;
   ipAddress: string | null;
+  city: string | null;
+  region: string | null;
+  country: string | null;
+  location: string;
   createdAt: string;
 };
 
@@ -25,6 +29,22 @@ function privateResponse(body: unknown, status = 200, requestId?: string): Respo
   });
   if (requestId) headers.set("X-Request-ID", requestId);
   return new Response(JSON.stringify(body), { status, headers });
+}
+
+function parseMetadata(value: string | null): Record<string, unknown> {
+  if (!value) return {};
+  try {
+    const parsed: unknown = JSON.parse(value);
+    return parsed && typeof parsed === "object" && !Array.isArray(parsed)
+      ? parsed as Record<string, unknown>
+      : {};
+  } catch {
+    return {};
+  }
+}
+
+function metadataString(value: unknown): string | null {
+  return typeof value === "string" && value.trim() ? value.trim() : null;
 }
 
 export async function GET(request: Request): Promise<Response> {
@@ -53,7 +73,9 @@ export async function GET(request: Request): Promise<Response> {
       return privateResponse({ ok: false, error: "Filter audit terlalu panjang." }, 400);
     }
 
-    const where: Record<string, unknown> = {};
+    const where: Record<string, unknown> = {
+      action: { notIn: ["OWNER_USER_REQUEST_CONTEXT", "OWNER_ADMIN_REVIEW_CONTEXT"] },
+    };
     if (action) where.action = action;
     if (q) {
       where.OR = [
@@ -78,6 +100,7 @@ export async function GET(request: Request): Promise<Response> {
           asset: true,
           detail: true,
           ipAddress: true,
+          metadata: true,
           createdAt: true,
         },
         orderBy: { createdAt: "desc" },
@@ -87,19 +110,29 @@ export async function GET(request: Request): Promise<Response> {
       db.adminActionLog.count({ where }),
     ]);
 
-    const items: AuditItem[] = rows.map((row) => ({
-      id: row.id,
-      adminName: row.adminName,
-      action: row.action,
-      targetType: row.targetType,
-      targetTxId: row.targetTxId,
-      targetUserId: row.targetUserId,
-      amount: row.amount === null ? null : Number(row.amount),
-      asset: row.asset,
-      detail: row.detail,
-      ipAddress: row.ipAddress,
-      createdAt: row.createdAt.toISOString(),
-    }));
+    const items: AuditItem[] = rows.map((row) => {
+      const metadata = parseMetadata(row.metadata);
+      const city = metadataString(metadata.city);
+      const region = metadataString(metadata.region);
+      const country = metadataString(metadata.country);
+      return {
+        id: row.id,
+        adminName: row.adminName,
+        action: row.action,
+        targetType: row.targetType,
+        targetTxId: row.targetTxId,
+        targetUserId: row.targetUserId,
+        amount: row.amount === null ? null : Number(row.amount),
+        asset: row.asset,
+        detail: row.detail,
+        ipAddress: row.ipAddress,
+        city,
+        region,
+        country,
+        location: [city, region, country].filter(Boolean).join(", ") || "Lokasi tidak tersedia",
+        createdAt: row.createdAt.toISOString(),
+      };
+    });
 
     return privateResponse({ ok: true, data: { items, total, limit, offset } });
   } catch (error) {

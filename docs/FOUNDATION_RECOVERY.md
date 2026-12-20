@@ -74,7 +74,7 @@ The supplied recovery archives and current repository tree do not include:
 - The complete public/static asset set served through the Worker `ASSETS` binding.
 - Original Git history and refs.
 
-The generated Prisma client is still incomplete: `src/generated/prisma/client.ts` imports `./enums`, while generated internal class/namespace files import `../models`; those modules are absent from the recovered tree.
+The exact schema is restored at `prisma/schema.prisma`; its SHA-256 matches the inline schema extracted from v94 and v99. The generated Prisma client is still incomplete: `src/generated/prisma/client.ts` imports `./enums`, while generated internal class/namespace files import `../models`; those modules are absent from the recovered tree and original source maps. Prisma CLI 6.19.3 is not installed in the current runtime. A temporary branch-only Action workflow could not be triggered because the repository's default `main` has no existing workflow and was left unchanged; the temporary workflow was removed. No generated module has been fabricated.
 
 The original Prisma schema has now been recovered byte-identically from the v94 export bundle and independently matched to the v99 bundle; see Section 3A. Original SQL migrations, generated Prisma `enums/models` files, and exact package/build configuration remain unavailable.
 
@@ -90,7 +90,7 @@ The original Prisma schema has now been recovered byte-identically from the v94 
 | Package install | BLOCKED — package manifest/lockfile absent |
 | Full TypeScript typecheck | BLOCKED — build config and generated Prisma modules absent |
 | Full application build | BLOCKED — package/build scaffold and static assets absent |
-| DB integration test | BLOCKED — schema/migrations and reproducible local DB setup absent |
+| DB integration test | BLOCKED — original SQL migration and reproducible isolated DB setup absent |
 | Production deployment | NOT PERFORMED |
 
 The passing recovery checks validate the preserved paths, export inventory and static source contracts only. They are not a full application build or production end-to-end test.

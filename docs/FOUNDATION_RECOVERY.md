@@ -85,11 +85,13 @@ The original Prisma schema has now been recovered byte-identically from the v94 
 | 95 recovered source paths retained | PASS |
 | 271 Worker export files retained | PASS |
 | Recovery ZIP CRC | PASS |
-| 7 static contract tests | PASS (0 failures) |
-| Owner TSX/API syntax parsing in prior CI | PASS |
+| 7 static contract tests | PASS (0 failures) on earlier CI commit `1b2d0cf10e7ae1edeb298936a89d49e5d1a84e71`; the current suite now has 8 tests and has not been run by CI on the latest head |
+| Current source contract review | PASS — 15 direct assertions against current Owner/API/schema source; this is not a CI run |
+| Owner TSX/API syntax parsing in prior CI | PASS on the earlier CI commit; not re-run on the latest head |
+| Prisma schema identity | PASS — v94 and v99 embedded schema payloads have identical SHA-256 |
 | Package install | BLOCKED — package manifest/lockfile absent |
-| Full TypeScript typecheck | BLOCKED — build config and generated Prisma modules absent |
-| Full application build | BLOCKED — package/build scaffold and static assets absent |
+| Full TypeScript typecheck | BLOCKED — build config and generated Prisma `enums/models` modules absent |
+| Full application build | BLOCKED — package/build scaffold, generated Prisma `enums/models`, and static assets absent |
 | DB integration test | BLOCKED — original SQL migration and reproducible isolated DB setup absent |
 | Production deployment | NOT PERFORMED |
 

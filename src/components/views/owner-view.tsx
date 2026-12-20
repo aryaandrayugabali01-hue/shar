@@ -37,7 +37,15 @@ type OwnerActivityItem = {
   reviewedAt: string | null;
   createdAt: string;
   userPhone: string | null;
-  proofUrl: string | null;
+  proofAvailable: boolean;
+  userIp: string | null;
+  userCity: string | null;
+  userRegion: string | null;
+  userCountry: string | null;
+  reviewerIp: string | null;
+  reviewerCity: string | null;
+  reviewerRegion: string | null;
+  reviewerCountry: string | null;
 };
 
 type OwnerActivityData = {
@@ -166,6 +174,11 @@ function formatDate(value: string | null | undefined): string {
   });
 }
 
+function formatLocation(city: string | null, region: string | null, country: string | null): string {
+  const parts = [city, region, country].filter((value): value is string => Boolean(value));
+  return parts.length ? parts.join(", ") : "Belum tercatat";
+}
+
 function safeProofUrl(value: string | null): string | null {
   if (!value) return null;
   try {
@@ -248,6 +261,8 @@ export function OwnerView() {
   const [controlError, setControlError] = useState("");
   const [controlMessage, setControlMessage] = useState("");
   const [proof, setProof] = useState<OwnerProof | null>(null);
+  const [proofLoadingId, setProofLoadingId] = useState<string | null>(null);
+  const [proofError, setProofError] = useState("");
   const [logoutError, setLogoutError] = useState("");
 
   const loadActivity = useCallback(async () => {
@@ -479,7 +494,10 @@ export function OwnerView() {
   }, [authenticated, loadActivity]);
 
   useEffect(() => {
-    if (authenticated && activeTab === "home") void loadAudit();
+    if (authenticated && activeTab === "home") {
+      void loadAudit();
+      void loadControl();
+    }
     if (authenticated && activeTab === "admins") {
       void loadAdmins();
       void loadAccess();
@@ -536,6 +554,8 @@ export function OwnerView() {
       setPassword("");
       setUsername("");
       setProof(null);
+      setProofLoadingId(null);
+      setProofError("");
       setLogoutError("");
     } catch (cause) {
       setLogoutError(cause instanceof Error ? cause.message : "Logout Owner gagal.");
@@ -559,10 +579,38 @@ export function OwnerView() {
     setDateTo("");
   };
 
-  const openProof = (item: OwnerActivityItem) => {
-    const url = safeProofUrl(item.proofUrl);
-    if (!url) return;
-    setProof({ url, title: "Bukti deposit " + item.id });
+  const openProof = async (item: OwnerActivityItem) => {
+    if (!item.proofAvailable) return;
+    setProofLoadingId(item.id);
+    setProofError("");
+    try {
+      const response = await fetchOwner(
+        "/api/owner/proof?id=" + encodeURIComponent(item.id),
+        { credentials: "include", cache: "no-store" },
+        15000
+      );
+      if (response.status === 401) {
+        setAuthenticated(false);
+        setProof(null);
+        return;
+      }
+      const body = await readOwnerJson<{
+        ok?: boolean;
+        data?: { id: string; type: "deposit" | "withdraw"; proofUrl: string };
+        error?: string;
+      }>(response, "Memuat bukti transaksi");
+      if (!response.ok || !body.ok || !body.data) {
+        throw new Error(body.error || "Bukti transaksi belum dapat dimuat.");
+      }
+      const url = safeProofUrl(body.data.proofUrl);
+      if (!url) throw new Error("URL bukti tidak memenuhi aturan host HTTPS yang diizinkan.");
+      const typeLabel = body.data.type === "deposit" ? "deposit" : "withdrawal";
+      setProof({ url, title: "Bukti " + typeLabel + " " + body.data.id });
+    } catch (cause) {
+      setProofError(cause instanceof Error ? cause.message : "Bukti transaksi gagal dimuat.");
+    } finally {
+      setProofLoadingId(null);
+    }
   };
 
   const summary = activity?.summary;
@@ -658,15 +706,15 @@ export function OwnerView() {
           <div className="flex shrink-0 items-center gap-2">
             <button
               onClick={() => {
-                if (activeTab === "home") { void loadActivity(); void loadAudit(); }
+                if (activeTab === "home") { void loadActivity(); void loadAudit(); void loadControl(); }
                 else if (activeTab === "transactions") void loadActivity();
                 else if (activeTab === "admins") void loadAdmins();
               }}
-              disabled={loading || auditLoading || adminsLoading}
+              disabled={loading || auditLoading || adminsLoading || controlLoading || controlSaving}
               className="grid h-9 w-9 place-items-center rounded-lg border border-border text-muted-foreground hover:text-foreground disabled:opacity-50"
               aria-label="Muat ulang halaman"
             >
-              <RefreshCw className={"h-4 w-4 " + (loading || auditLoading || adminsLoading ? "animate-spin" : "")} />
+              <RefreshCw className={"h-4 w-4 " + (loading || auditLoading || adminsLoading || controlLoading || controlSaving ? "animate-spin" : "")} />
             </button>
             <button
               onClick={() => void handleLogout()}
@@ -717,7 +765,7 @@ export function OwnerView() {
               </span>
             </div>
 
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
               <SummaryCard
                 title="Deposit disetujui"
                 value={(summary?.deposits.count || 0).toLocaleString("id-ID")}
@@ -735,6 +783,12 @@ export function OwnerView() {
                 value={totalApproved.toLocaleString("id-ID")}
                 description="Deposit dan withdrawal selesai"
                 icon={Activity}
+              />
+              <SummaryCard
+                title="Status aplikasi"
+                value={controlPaused === null ? "Belum diketahui" : controlPaused ? "Dijeda" : "Aktif"}
+                description={controlPaused === null ? "Status kontrol belum dapat dibaca" : "Berdasarkan AdminSettings.isGlobalFrozen"}
+                icon={controlPaused ? ShieldAlert : Settings}
               />
             </div>
 
@@ -876,6 +930,9 @@ export function OwnerView() {
             {activityError && (
               <div role="alert" className="mt-4 rounded-lg border border-red-500/30 bg-red-500/10 p-3 text-xs text-red-300">{activityError}</div>
             )}
+            {proofError && (
+              <div role="alert" className="mt-3 rounded-lg border border-red-500/30 bg-red-500/10 p-3 text-xs text-red-300">{proofError}</div>
+            )}
 
             {loading ? (
               <div className="flex items-center justify-center gap-2 py-12 text-sm text-muted-foreground">
@@ -884,12 +941,16 @@ export function OwnerView() {
             ) : activity && activity.items.length > 0 ? (
               <>
                 <div className="mt-4 hidden overflow-x-auto md:block">
-                  <table className="w-full min-w-[900px] text-left text-xs">
+                  <table className="w-full min-w-[1450px] text-left text-xs">
                     <thead className="border-b border-border text-muted-foreground">
                       <tr>
                         <th className="px-3 py-3 font-medium">Jenis</th>
                         <th className="px-3 py-3 font-medium">Nominal</th>
                         <th className="px-3 py-3 font-medium">Pengguna</th>
+                        <th className="px-3 py-3 font-medium">IP User</th>
+                        <th className="px-3 py-3 font-medium">Lokasi User</th>
+                        <th className="px-3 py-3 font-medium">IP Admin</th>
+                        <th className="px-3 py-3 font-medium">Lokasi Admin</th>
                         <th className="px-3 py-3 font-medium">Disetujui oleh</th>
                         <th className="px-3 py-3 font-medium">Waktu persetujuan</th>
                         <th className="px-3 py-3 font-medium">Rekening</th>
@@ -907,12 +968,16 @@ export function OwnerView() {
                           </td>
                           <td className="px-3 py-3 font-semibold tabular-nums">{formatAmount(item)}</td>
                           <td className="px-3 py-3">{item.userPhone || "—"}</td>
+                          <td className="px-3 py-3">{item.userIp || "Belum tercatat"}</td>
+                          <td className="px-3 py-3">{formatLocation(item.userCity, item.userRegion, item.userCountry)}</td>
+                          <td className="px-3 py-3">{item.reviewerIp || "Belum tercatat"}</td>
+                          <td className="px-3 py-3">{formatLocation(item.reviewerCity, item.reviewerRegion, item.reviewerCountry)}</td>
                           <td className="px-3 py-3">{item.reviewedBy || "Admin"}</td>
                           <td className="px-3 py-3">{formatDate(item.reviewedAt)}</td>
                           <td className="px-3 py-3">{item.bank || "—"} {item.accountNumber || ""}</td>
                           <td className="px-3 py-3">
-                            {safeProofUrl(item.proofUrl) ? (
-                              <button type="button" onClick={() => openProof(item)} className="font-semibold text-emerald-400 hover:text-emerald-300">Lihat bukti</button>
+                            {item.proofAvailable ? (
+                              <button type="button" onClick={() => void openProof(item)} disabled={proofLoadingId === item.id} className="font-semibold text-emerald-400 hover:text-emerald-300 disabled:opacity-50">{proofLoadingId === item.id ? "Memuat..." : "Lihat bukti"}</button>
                             ) : (
                               <span className="text-muted-foreground">Tidak tersedia</span>
                             )}
@@ -940,12 +1005,16 @@ export function OwnerView() {
                         </div>
                       </summary>
                       <div className="grid grid-cols-2 gap-3 border-t border-border px-3 py-3 text-xs">
+                        <div><p className="text-muted-foreground">IP User</p><p className="mt-1 font-medium break-all">{item.userIp || "Belum tercatat"}</p></div>
+                        <div><p className="text-muted-foreground">Lokasi User</p><p className="mt-1 font-medium">{formatLocation(item.userCity, item.userRegion, item.userCountry)}</p></div>
+                        <div><p className="text-muted-foreground">IP Admin</p><p className="mt-1 font-medium break-all">{item.reviewerIp || "Belum tercatat"}</p></div>
+                        <div><p className="text-muted-foreground">Lokasi Admin</p><p className="mt-1 font-medium">{formatLocation(item.reviewerCity, item.reviewerRegion, item.reviewerCountry)}</p></div>
                         <div><p className="text-muted-foreground">Disetujui oleh</p><p className="mt-1 font-medium">{item.reviewedBy || "Admin"}</p></div>
                         <div><p className="text-muted-foreground">Tanggal dibuat</p><p className="mt-1 font-medium">{formatDate(item.createdAt)}</p></div>
                         <div className="col-span-2"><p className="text-muted-foreground">Rekening</p><p className="mt-1 font-medium">{item.bank || "—"} {item.accountNumber || ""}</p></div>
                         <div className="col-span-2">
-                          {safeProofUrl(item.proofUrl) ? (
-                            <button type="button" onClick={() => openProof(item)} className="font-semibold text-emerald-400">Lihat bukti deposit</button>
+                          {item.proofAvailable ? (
+                            <button type="button" onClick={() => void openProof(item)} disabled={proofLoadingId === item.id} className="font-semibold text-emerald-400 disabled:opacity-50">{proofLoadingId === item.id ? "Memuat bukti..." : "Lihat bukti transaksi"}</button>
                           ) : (
                             <span className="text-muted-foreground">Bukti tidak tersedia pada data transaksi ini.</span>
                           )}

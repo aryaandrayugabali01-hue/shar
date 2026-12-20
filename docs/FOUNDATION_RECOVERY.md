@@ -10,7 +10,8 @@ Work branch: `recovery/owner-console-nexus-parity`
 The recovered package contains the application source recovered from Worker source maps and the full Worker script export. It is not a Git clone and does not contain the original repository scaffold.
 
 Verified inventory:
-- 95 recovered application source files under `src/`.
+- The recovery index retains all 95 original application source paths under `src/`.
+- This review branch adds two explicitly identified Owner API routes, so the working `src/` tree contains 97 source files (95 recovered baseline + 2 new Owner routes).
 - 271 production Worker export files under `recovery/worker-export/shariaearn/`.
 - 373 files in the source recovery ZIP, including its recovery documentation and indexes.
 - The ZIP passed its CRC check during the GitHub Actions recovery run.

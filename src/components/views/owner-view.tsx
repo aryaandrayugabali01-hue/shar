@@ -6,7 +6,6 @@ import {
   Activity,
   ArrowDownToLine,
   ArrowUpFromLine,
-  CalendarDays,
   CheckCircle2,
   ChevronDown,
   ClipboardList,
@@ -21,6 +20,7 @@ import {
   ShieldCheck,
   Users,
 } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
 
 type ActivityType = "all" | "deposit" | "withdraw";
 type OwnerTab = "home" | "transactions" | "admins" | "system";
@@ -173,7 +173,7 @@ function SummaryCard({
   title: string;
   value: string;
   description: string;
-  icon: typeof ArrowDownToLine;
+  icon: LucideIcon;
 }) {
   return (
     <section className="rounded-2xl border border-border bg-card p-4">

@@ -100,7 +100,21 @@ export async function POST(request: Request) {
               targetUserId: txRecord.userId,
               amount,
               detail: `Deposit IDR ${amount} approved`,
+              metadata: JSON.stringify({ role: "Admin", account: adminName, ...getRequestGeoMetadata(request) }),
               ipAddress: ip,
+            },
+          });
+
+          await tx.adminActionLog.create({
+            data: {
+              adminName,
+              action: "OWNER_ADMIN_REVIEW_CONTEXT",
+              targetType: "transaction",
+              targetTxId: transactionId,
+              targetUserId: txRecord.userId,
+              detail: "Admin deposit review context",
+              metadata: JSON.stringify({ role: "Admin", account: adminName, ...getRequestGeoMetadata(request) }),
+              ipAddress: ip || "unknown",
             },
           });
 
@@ -140,7 +154,7 @@ export async function POST(request: Request) {
               amount,
               detail: reason || "Deposit rejected",
               // CRITICAL FIX: metadata column is String?, must serialize object to JSON
-              metadata: JSON.stringify({ action: "reject", reason: reason || null }),
+              metadata: JSON.stringify({ action: "reject", reason: reason || null, role: "Admin", account: adminName, ...getRequestGeoMetadata(request) }),
               ipAddress: ip,
             },
           });

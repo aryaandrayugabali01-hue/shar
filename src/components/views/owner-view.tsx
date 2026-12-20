@@ -877,7 +877,7 @@ export function OwnerView() {
                 <div>
                   <h3 className="text-sm font-semibold">Pengelolaan kredensial belum tersedia di portal</h3>
                   <p className="mt-1 text-xs leading-5 text-muted-foreground">
-                    ShariaEarn++ saat ini menggunakan dua slot kredensial Admin statis dari Cloudflare Worker Secrets. Portal hanya menampilkan status kelengkapan, tanpa membaca atau mengubah nilai secret. Pembuatan dan penonaktifan akun Admin dinamis memerlukan fondasi autentikasi dan penyimpanan yang belum tersedia pada paket recovery.
+                    Paket source recovery v94 memuat dua pasangan kredensial Admin statis. Metadata Worker live v99 yang diperiksa pada 20 Desember 2026 hanya mencantumkan satu pasangan ADMIN_USERNAME/ADMIN_PASSWORD. Portal ini hanya memeriksa kelengkapan konfigurasi pada source branch dan tidak dapat menyimpulkan seluruh akun Admin yang aktif di Worker live. Pembuatan dan penonaktifan akun Admin dinamis seperti pada Nexus memerlukan model akun dan sesi tersendiri yang belum tersedia di source ShariaEarn++ yang dipulihkan.
                   </p>
                 </div>
               </div>
@@ -895,9 +895,9 @@ export function OwnerView() {
               <div className="flex items-start gap-3">
                 <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 text-amber-300" />
                 <div>
-                  <h3 className="text-sm font-semibold">Pause / Resume belum tersedia</h3>
+                  <h3 className="text-sm font-semibold">Kontrol Pause / Resume belum terhubung pada branch</h3>
                   <p className="mt-1 text-xs leading-5 text-muted-foreground">
-                    Source ShariaEarn++ yang dipulihkan belum memiliki endpoint kontrol sistem atau model persisten yang terverifikasi untuk menyimpan status pause/resume. Implementasi Nexus memakai tabel dan aturan backend tersendiri. Karena schema Prisma dan migration asli ShariaEarn++ tidak tersedia, kontrol ini belum diaktifkan pada branch ini.
+                    Worker produksi ShariaEarn++ v99 yang diperiksa secara read-only pada 20 Desember 2026 memiliki endpoint /api/owner/control dan menyimpan status melalui AdminSettings.isGlobalFrozen, dengan catatan tindakan pada AdminActionLog. Implementasi tersebut saat ini hanya tersedia sebagai kode wrapper Worker hasil build/deploy yang disimpan di recovery/worker-v99/, bukan sebagai source route lengkap di branch ini. Schema Prisma, migration, dan integrasi runtime asli tidak tersedia dalam paket pemulihan. Karena itu branch ini belum menghubungkan kontrol Pause/Resume dan tidak menampilkan tombol yang belum memiliki implementasi source yang dapat dibangun serta diuji.
                   </p>
                 </div>
               </div>

@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import test from "node:test";
 
@@ -66,5 +67,27 @@ test("system pause/resume is explicitly not wired to a fabricated backend", () =
 test("recovery gaps are not papered over with invented foundation files", () => {
   assert.equal(existsSync(new URL("../package.json", import.meta.url)), false);
   assert.equal(existsSync(new URL("../package-lock.json", import.meta.url)), false);
-  assert.equal(existsSync(new URL("../prisma/schema.prisma", import.meta.url)), false);
+  assert.equal(existsSync(new URL("../prisma/schema.prisma", import.meta.url)), true);
+  assert.equal(existsSync(new URL("../prisma/migrations", import.meta.url)), false);
+  assert.equal(existsSync(new URL("../src/generated/prisma/enums.ts", import.meta.url)), false);
+  assert.equal(existsSync(new URL("../src/generated/prisma/models", import.meta.url)), false);
+});
+
+test("Prisma schema is byte-identical to the v94 and v99 deployed inline schema", () => {
+  const schema = read("prisma/schema.prisma");
+  const sha256 = createHash("sha256").update(schema, "utf8").digest("hex");
+  assert.equal(sha256, "2a96ce4dee39b443084fddd78918b9d93a2f381d553bbfbd1fa024b6efaaff10");
+  const models = [...schema.matchAll(/^model\\s+(\\w+)\\s*\\{/gm)].map((match) => match[1]);
+  assert.deepEqual(models, [
+    "User",
+    "Wallet",
+    "WalletLedger",
+    "Transaction",
+    "AdminSettings",
+    "NewsFeed",
+    "AdminActionLog",
+    "UserNotification",
+    "IdempotencyKey",
+    "InvestmentAgreement",
+  ]);
 });

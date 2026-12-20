@@ -17,6 +17,7 @@ type OwnerActivityPayload = {
     reviewedAt: string | null;
     createdAt: string;
     userPhone: string | null;
+    proofUrl: string | null;
   }>;
   total: number;
   summary: {
@@ -49,7 +50,8 @@ WITH completed AS (
     COALESCE(t."bank", u."bank") AS "bank",
     COALESCE(t."accountNumber", u."accountNumber") AS "accountNumber",
     t."reviewedBy", t."reviewedAt", t."createdAt",
-    u."phone" AS user_phone
+    u."phone" AS user_phone,
+    t."proofUrl" AS proof_url
   FROM "Transaction" t
   INNER JOIN "User" u ON u."id" = t."userId"
   WHERE t."status" = 'completed'
@@ -99,7 +101,8 @@ SELECT jsonb_build_object(
         'userPhone', CASE
           WHEN LENGTH(p.user_phone) <= 4 THEN '••••'
           ELSE '••••••' || RIGHT(p.user_phone, 4)
-        END
+        END,
+        'proofUrl', CASE WHEN p."type" = 'deposit' THEN p.proof_url ELSE NULL END
       )
       ORDER BY p."reviewedAt" DESC NULLS LAST, p."createdAt" DESC
     )

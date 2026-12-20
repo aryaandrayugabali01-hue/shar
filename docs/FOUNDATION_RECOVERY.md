@@ -12,7 +12,7 @@ The supplied ZIP `ShariaEarn_Production_Recovery_c39628d (1).zip` was checked ag
 - 271 Worker export files under `recovery/worker-export/shariaearn/`.
 - Additional recovery indexes, manifest and documentation; 369 ZIP entries in the supplied file; 3 supporting files are the recovery README, manifest, and source index.
 
-The review branch retains all 95 baseline source paths and all 271 Worker export files. Two additional Owner API source files are added by this branch, making 97 files under `src/`. The verifier explicitly checks the baseline 95 source paths and the 271 Worker export files.
+The review branch retains all 95 baseline source paths and all 271 Worker export files. Four additional Owner API source files are added by this branch, making 99 files under `src/`. The verifier explicitly checks the baseline 95 source paths and the 271 Worker export files.
 
 ## 2. Available source/build evidence
 
@@ -85,15 +85,15 @@ The original Prisma schema has now been recovered byte-identically from the v94 
 | 95 recovered source paths retained | PASS |
 | 271 Worker export files retained | PASS |
 | Recovery ZIP CRC | PASS |
-| 7 static contract tests | PASS (0 failures) on earlier CI commit `1b2d0cf10e7ae1edeb298936a89d49e5d1a84e71`; the current suite now has 8 tests and has not been run by CI on the latest head |
-| Current source contract review | 15 direct assertions passed on prior head; additional API/UI ports added after that check and are not yet CI-tested |
+| 7 static contract tests | PASS (0 failures) on earlier CI commit `1b2d0cf10e7ae1edeb298936a89d49e5d1a84e71`; the current suite now has 10 tests and has not been run by CI on the latest head |
+| Current source contract review | 15 direct assertions passed on earlier head; the new control/access API and UI ports are not yet CI-tested |
 | Owner TSX/API syntax parsing in prior CI | PASS on the earlier CI commit; not re-run on the latest head |
 | Prisma schema identity | PASS — v94 and v99 embedded schema payloads have identical SHA-256 |
 | Package install | BLOCKED — package manifest/lockfile absent |
 | Full TypeScript typecheck | BLOCKED — build config and generated Prisma `enums/models` modules absent |
 | Full application build | BLOCKED — package/build scaffold, generated Prisma `enums/models`, and static assets absent |
 | DB integration test | BLOCKED — original SQL migration and reproducible isolated DB setup absent |
-| Owner control/access source ports | Added from verified Worker v99 handlers; runtime/build integration not yet tested |
+| Owner control/access source ports | Added from verified Worker v99 handlers; live DB columns confirmed read-only; runtime/build integration not yet tested |
 | Production deployment | NOT PERFORMED |
 
 The passing recovery checks validate the preserved paths, export inventory and static source contracts only. They are not a full application build or production end-to-end test.

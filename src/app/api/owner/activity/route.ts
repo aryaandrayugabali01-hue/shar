@@ -71,7 +71,7 @@ function metadataString(value: unknown): string | null {
 }
 
 const OWNER_ACTIVITY_SQL = `
-WITH completed AS (
+WITH tracked AS (
   SELECT
     t."id", t."type", t."amount", t."status", t."asset",
     COALESCE(t."bank", u."bank") AS "bank",
@@ -113,12 +113,17 @@ WITH completed AS (
     ORDER BY a."createdAt" DESC
     LIMIT 1
   ) AS legacy_review ON TRUE
-  WHERE t."status" = 'completed'
+  WHERE t."status" IN ('pending', 'completed')
     AND t."type" IN ('deposit', 'withdraw')
+),
+completed AS (
+  SELECT *
+  FROM tracked
+  WHERE "status" = 'completed'
 ),
 filtered AS (
   SELECT *
-  FROM completed
+  FROM tracked
   WHERE ($1::text = 'all' OR "type" = $1::text)
     AND ($4::date IS NULL OR COALESCE("reviewedAt", "createdAt") >= $4::date)
     AND ($5::date IS NULL OR COALESCE("reviewedAt", "createdAt") < ($5::date + INTERVAL '1 day'))

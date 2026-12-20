@@ -799,7 +799,7 @@ export function OwnerView() {
                   <h3 className="text-sm font-semibold">Audit Admin terbaru</h3>
                   <p className="mt-1 text-xs text-muted-foreground">Aktivitas yang sudah tercatat pada AdminActionLog.</p>
                 </div>
-                <span className="text-[10px] text-muted-foreground">Maksimal 30 catatan terakhir</span>
+                <span className="text-[10px] text-muted-foreground">30 aktivitas Admin terbaru</span>
               </div>
               {auditError && <p role="alert" className="mt-3 text-xs text-red-300">{auditError}</p>}
               {auditLoading ? (
@@ -808,7 +808,7 @@ export function OwnerView() {
                 </div>
               ) : auditItems.length ? (
                 <div className="mt-3 divide-y divide-border">
-                  {auditItems.slice(0, 8).map((item) => (
+                  {auditItems.map((item) => (
                     <article key={item.id} className="grid gap-2 py-3 sm:grid-cols-[minmax(0,1fr)_auto]">
                       <div className="min-w-0">
                         <p className="break-words text-xs font-semibold">{item.action.replaceAll("_", " ")}</p>
@@ -832,7 +832,7 @@ export function OwnerView() {
               <div className="flex items-center justify-between gap-3">
                 <div>
                   <h3 className="text-sm font-semibold">Transaksi terbaru</h3>
-                  <p className="mt-1 text-xs text-muted-foreground">Hanya transaksi deposit dan withdrawal yang telah disetujui.</p>
+                  <p className="mt-1 text-xs text-muted-foreground">Pantau deposit dan withdrawal pending maupun completed.</p>
                 </div>
                 <button onClick={() => setActiveTab("transactions")} className="text-xs font-semibold text-emerald-400">
                   Lihat semua
@@ -842,7 +842,7 @@ export function OwnerView() {
                 <div key={item.id} className="flex items-center justify-between gap-3 border-b border-border py-3 last:border-0">
                   <div className="min-w-0">
                     <p className="text-xs font-semibold">{item.type === "deposit" ? "Deposit" : "Withdrawal"}</p>
-                    <p className="mt-1 truncate text-[10px] text-muted-foreground">{item.userPhone || "Pengguna"} · {formatDate(item.reviewedAt)}</p>
+                    <p className="mt-1 truncate text-[10px] text-muted-foreground">{item.userPhone || "Pengguna"} · {formatDate(item.reviewedAt || item.createdAt)}</p>
                   </div>
                   <p className="shrink-0 text-xs font-bold tabular-nums">{formatAmount(item)}</p>
                 </div>
@@ -863,7 +863,7 @@ export function OwnerView() {
               <div>
                 <h2 className="text-lg font-bold">Monitoring transaksi</h2>
                 <p className="mt-1 text-xs text-muted-foreground">
-                  Transaksi completed. Nomor rekening dan nomor HP ditampilkan tersamarkan.
+                  Transaksi pending dan completed dengan jejak User serta Admin.
                 </p>
               </div>
               <div className="flex rounded-lg border border-border bg-background p-1">
@@ -946,14 +946,15 @@ export function OwnerView() {
                     <thead className="border-b border-border text-muted-foreground">
                       <tr>
                         <th className="px-3 py-3 font-medium">Jenis</th>
+                        <th className="px-3 py-3 font-medium">Status</th>
                         <th className="px-3 py-3 font-medium">Nominal</th>
                         <th className="px-3 py-3 font-medium">Pengguna</th>
                         <th className="px-3 py-3 font-medium">IP User</th>
                         <th className="px-3 py-3 font-medium">Lokasi User</th>
                         <th className="px-3 py-3 font-medium">IP Admin</th>
                         <th className="px-3 py-3 font-medium">Lokasi Admin</th>
-                        <th className="px-3 py-3 font-medium">Disetujui oleh</th>
-                        <th className="px-3 py-3 font-medium">Waktu persetujuan</th>
+                        <th className="px-3 py-3 font-medium">Diproses oleh</th>
+                        <th className="px-3 py-3 font-medium">Waktu tindakan</th>
                         <th className="px-3 py-3 font-medium">Rekening</th>
                         <th className="px-3 py-3 font-medium">Bukti</th>
                       </tr>
@@ -967,14 +968,19 @@ export function OwnerView() {
                               {item.type === "deposit" ? "Deposit" : "Withdrawal"}
                             </span>
                           </td>
+                          <td className="px-3 py-3">
+                            <span className={"inline-flex rounded-full px-2 py-1 font-semibold " + (item.status === "pending" ? "bg-amber-500/10 text-amber-300" : "bg-emerald-500/10 text-emerald-400")}>
+                              {item.status === "pending" ? "Pending" : "Completed"}
+                            </span>
+                          </td>
                           <td className="px-3 py-3 font-semibold tabular-nums">{formatAmount(item)}</td>
                           <td className="px-3 py-3">{item.userPhone || "—"}</td>
                           <td className="px-3 py-3">{item.userIp || "Belum tercatat"}</td>
                           <td className="px-3 py-3">{formatLocation(item.userCity, item.userRegion, item.userCountry)}</td>
                           <td className="px-3 py-3">{item.reviewerIp || "Belum tercatat"}</td>
                           <td className="px-3 py-3">{formatLocation(item.reviewerCity, item.reviewerRegion, item.reviewerCountry)}</td>
-                          <td className="px-3 py-3">{item.reviewedBy || "Admin"}</td>
-                          <td className="px-3 py-3">{formatDate(item.reviewedAt)}</td>
+                          <td className="px-3 py-3">{item.reviewedBy || "Belum diproses"}</td>
+                          <td className="px-3 py-3">{formatDate(item.reviewedAt || item.createdAt)}</td>
                           <td className="px-3 py-3">{item.bank || "—"} {item.accountNumber || ""}</td>
                           <td className="px-3 py-3">
                             {item.proofAvailable ? (
@@ -996,9 +1002,9 @@ export function OwnerView() {
                         <div className="min-w-0">
                           <span className={"inline-flex rounded-full px-2 py-1 text-[10px] font-semibold " +
                             (item.type === "deposit" ? "bg-emerald-500/10 text-emerald-400" : "bg-amber-500/10 text-amber-300")}>
-                            {item.type === "deposit" ? "Deposit disetujui" : "Withdrawal disetujui"}
+                            {item.type === "deposit" ? "Deposit" : "Withdrawal"} {item.status === "pending" ? "pending" : "completed"}
                           </span>
-                          <p className="mt-1 truncate text-[10px] text-muted-foreground">{item.userPhone || "Pengguna"} · {formatDate(item.reviewedAt)}</p>
+                          <p className="mt-1 truncate text-[10px] text-muted-foreground">{item.userPhone || "Pengguna"} · {formatDate(item.reviewedAt || item.createdAt)}</p>
                         </div>
                         <div className="flex shrink-0 items-center gap-2">
                           <span className="text-xs font-bold tabular-nums">{formatAmount(item)}</span>
@@ -1010,7 +1016,7 @@ export function OwnerView() {
                         <div><p className="text-muted-foreground">Lokasi User</p><p className="mt-1 font-medium">{formatLocation(item.userCity, item.userRegion, item.userCountry)}</p></div>
                         <div><p className="text-muted-foreground">IP Admin</p><p className="mt-1 font-medium break-all">{item.reviewerIp || "Belum tercatat"}</p></div>
                         <div><p className="text-muted-foreground">Lokasi Admin</p><p className="mt-1 font-medium">{formatLocation(item.reviewerCity, item.reviewerRegion, item.reviewerCountry)}</p></div>
-                        <div><p className="text-muted-foreground">Disetujui oleh</p><p className="mt-1 font-medium">{item.reviewedBy || "Admin"}</p></div>
+                        <div><p className="text-muted-foreground">Diproses oleh</p><p className="mt-1 font-medium">{item.reviewedBy || "Belum diproses"}</p></div>
                         <div><p className="text-muted-foreground">Tanggal dibuat</p><p className="mt-1 font-medium">{formatDate(item.createdAt)}</p></div>
                         <div className="col-span-2"><p className="text-muted-foreground">Rekening</p><p className="mt-1 font-medium">{item.bank || "—"} {item.accountNumber || ""}</p></div>
                         <div className="col-span-2">

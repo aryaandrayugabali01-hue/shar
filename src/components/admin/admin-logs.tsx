@@ -249,7 +249,7 @@ export function AdminLogs({ defaultType }: { defaultType?: string }) {
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-2 flex-wrap mb-0.5">
                   <span className="text-sm font-semibold text-foreground">
-                    {item.user?.phone || item.userId.slice(0, 8)}
+                    {item.user?.phone || item.userId}
                   </span>
                   <TxTypeBadge type={item.type} />
                   <TxStatusBadge status={item.status} />

@@ -73,6 +73,10 @@ type OwnerAuditItem = {
   asset: string | null;
   detail: string | null;
   ipAddress: string | null;
+  city: string | null;
+  region: string | null;
+  country: string | null;
+  location: string;
   createdAt: string;
 };
 
@@ -815,6 +819,9 @@ export function OwnerView() {
                         <p className="mt-1 break-words text-xs text-muted-foreground">{item.detail || item.targetType || "Tindakan Admin"}</p>
                         <p className="mt-1 text-[10px] text-muted-foreground">
                           {item.adminName} {item.ipAddress ? "· IP " + item.ipAddress : ""}
+                        </p>
+                        <p className="mt-1 text-[10px] text-muted-foreground">
+                          Lokasi: {item.location || "Belum tercatat"}
                         </p>
                       </div>
                       <time className="text-[10px] text-muted-foreground sm:text-right">{formatDate(item.createdAt)}</time>

@@ -49,7 +49,7 @@ test("transaction monitoring keeps filters, pagination, masking, and mobile acco
   assert.match(activity, /RIGHT\(p\."accountNumber", 4\)/);
 });
 
-test("completed deposit and withdrawal proofs use the protected Owner proof endpoint", () => {
+test("pending and completed deposit/withdrawal proofs use the protected Owner proof endpoint", () => {
   assert.match(proof, /isOwner\(request\)/);
   assert.match(proof, /transaction\.findUnique/);
   assert.match(proof, /transaction\.status !== "pending" && transaction\.status !== "completed"/);
@@ -175,6 +175,7 @@ test("Owner login access endpoint is session-protected, bounded, and read-only",
 test("Owner transaction feed includes pending and completed deposits and withdrawals", () => {
   assert.match(activity, /t\."status" IN \('pending', 'completed'\)/);
   assert.match(activity, /completed AS \([\s\S]*?WHERE "status" = 'completed'/);
+  assert.match(activity, /ORDER BY CASE WHEN "status" = 'pending' THEN 0 ELSE 1 END/);
   assert.match(view, /Pending/);
   assert.match(view, /Completed/);
   assert.match(view, /Waktu transaksi \/ review/);
@@ -187,6 +188,8 @@ test("Admin screens reveal complete phone and bank account values", () => {
   assert.match(approvalQueues, /No\. rekening \{item\.user\.accountNumber\}/);
   assert.match(approvalQueues, /No\. rekening \{item\.accountNumber\}/);
   assert.match(adminLogs, /Rekening \{item\.accountNumber\}/);
+  assert.match(adminLogs, /item\.user\?\.accountNumber/);
+  assert.match(adminLogs, /item\.user\?\.accountName/);
 });
 
 test("User and Admin transaction request/review locations are stored against the transaction", () => {

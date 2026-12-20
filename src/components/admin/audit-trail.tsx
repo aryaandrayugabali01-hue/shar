@@ -227,7 +227,7 @@ export function AuditTrail() {
                     )}
                     <div className="flex flex-wrap gap-x-3 gap-y-0.5 text-[11px] text-muted-foreground mt-0.5">
                       {item.ipAddress && <span>🌐 {item.ipAddress}</span>}
-                      {item.targetUserId && <span>UID: {item.targetUserId.slice(0, 8)}…</span>}
+                      {item.targetUserId && <span>UID: {item.targetUserId}</span>}
                       {item.amount !== null && (
                         <span className="font-medium text-foreground tabular-nums">
                           {item.amount.toLocaleString("id-ID")} {item.asset?.toUpperCase() || ""}

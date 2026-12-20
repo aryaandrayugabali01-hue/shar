@@ -6,7 +6,7 @@ Tanggal pencatatan: 20 Desember 2026
 
 Arsip: `ShariaEarn_Production_Recovery_c39628d (1).zip`
 
-- 373 file dalam arsip recovery (95 source, 271 Worker export, dan 7 file pendukung).
+- 369 file dalam arsip recovery (95 source, 271 Worker export, dan 3 file pendukung).
 - 95 file source aplikasi dipulihkan ke `src/`.
 - 271 file ekspor Worker dipertahankan di `recovery/worker-export/shariaearn/`.
 - Secret values tidak disertakan pada manifest recovery.
@@ -16,13 +16,13 @@ Arsip: `ShariaEarn_Production_Recovery_c39628d (1).zip`
 
 1. `package.json` dan package lock.
 2. Konfigurasi build dan TypeScript.
-3. `prisma/schema.prisma` beserta migrations.
+3. SQL migration Prisma asli. `prisma/schema.prisma` telah dipulihkan dari inline schema Prisma Client pada Worker v94 dan diverifikasi byte-identik dengan Worker v99.
 4. Seluruh file static/public dari binding `ASSETS`.
 5. Git history dan refs dari repository lama.
 
 ## Gerbang sebelum build/deploy
 
-Build belum dapat dinyatakan valid sebelum dependency manifest, build config, Prisma schema/migrations, dan aset publik dilengkapi. Setelah itu perlu verifikasi build, route/API, integrasi database, dan konfigurasi Worker di lingkungan non-produksi.
+Build belum dapat dinyatakan valid sebelum dependency manifest, build config, SQL migrations asli, generated Prisma `enums/models`, dan aset publik dilengkapi. Prisma schema telah dipulihkan, tetapi belum menggantikan migration historis. Setelah itu perlu verifikasi build, route/API, integrasi database, dan konfigurasi Worker di lingkungan non-produksi.
 
 ## Isolasi produksi
 
@@ -30,4 +30,4 @@ Paket ini tidak menjalankan perintah Cloudflare. Tidak ada perubahan terhadap Wo
 
 ## Pekerjaan Owner Console (branch review)
 
-Branch `recovery/owner-console-nexus-parity` berisi implementasi navigasi Owner empat bagian dan endpoint read-only untuk audit Admin serta status konfigurasi dua slot Admin. Fitur manajemen Admin dinamis dan pause/resume belum tersedia karena model persisten, schema Prisma, dan migration asli tidak dipulihkan. Lihat `docs/OWNER_CONSOLE_PARITY.md` dan `docs/FOUNDATION_RECOVERY.md`.
+Branch `recovery/owner-console-nexus-parity` berisi implementasi navigasi Owner empat bagian dan endpoint read-only untuk audit Admin serta status konfigurasi dua slot Admin. Fitur manajemen Admin dinamis dan pause/resume belum terhubung pada source branch. Prisma schema kini dipulihkan dari bundle produksi, tetapi SQL migration historis dan jalur autentikasi/persistensi yang dapat diuji ulang masih belum lengkap. Lihat `docs/OWNER_CONSOLE_PARITY.md` dan `docs/FOUNDATION_RECOVERY.md`.

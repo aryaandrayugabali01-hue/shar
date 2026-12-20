@@ -1,51 +1,80 @@
 # ShariaEarn++ Foundation Recovery Audit
 
-Audit date: 20 December 2026
-Repository: `aryaandrayugabali01-hue/shar`
-Reference branch: `main`
+Audit date: 20 December 2026  
+Repository: `aryaandrayugabali01-hue/shar`  
+Base branch: `main`  
 Work branch: `recovery/owner-console-nexus-parity`
 
-## Recovery facts
+## 1. Recovery ZIP inventory
 
-The recovered package contains the application source recovered from Worker source maps and the full Worker script export. It is not a Git clone and does not contain the original repository scaffold.
+The supplied ZIP `ShariaEarn_Production_Recovery_c39628d (1).zip` was checked against its recovery index and CRC. Its original recovered baseline contains:
+- 95 application source paths under `src/`.
+- 271 Worker export files under `recovery/worker-export/shariaearn/`.
+- Additional recovery indexes, manifest and documentation; 373 ZIP entries in the supplied file.
 
-Verified inventory:
-- The recovery index retains all 95 original application source paths under `src/`.
-- This review branch adds two explicitly identified Owner API routes, so the working `src/` tree contains 97 source files (95 recovered baseline + 2 new Owner routes).
-- 271 production Worker export files under `recovery/worker-export/shariaearn/`.
-- 373 files in the source recovery ZIP, including its recovery documentation and indexes.
-- The ZIP passed its CRC check during the GitHub Actions recovery run.
-- `scripts/verify-recovery.sh` verifies the 95/271 file counts.
+The review branch retains all 95 baseline source paths and all 271 Worker export files. Two additional Owner API source files are added by this branch, making 97 files under `src/`. The verifier explicitly checks the baseline 95 source paths and the 271 Worker export files.
 
-## Available technical evidence
+## 2. Available source/build evidence
 
-- `src/app/layout.tsx` imports Next.js font and metadata modules and the application stylesheet.
-- Application source uses React, lucide-react, Tailwind utility classes, and the existing local UI components.
-- `src/lib/db.ts` imports Prisma Client, `@prisma/adapter-neon`, and the Prisma Decimal runtime.
-- The recovered generated Prisma client identifies Prisma Client version `6.19.3`.
-- `src/lib/db.ts` reads `DATABASE_URL` from the runtime environment. No database credential value is stored in this repository.
-- The Worker export contains Vinext runtime/manifests, but that compiled deployment output does not establish the original package manifest or build scripts.
+- `src/app/layout.tsx` imports Next.js font/metadata modules and application CSS.
+- Application source uses React, lucide-react, Tailwind utility classes, and local UI components.
+- `src/lib/db.ts` imports Prisma Client, `@prisma/adapter-neon`, and Prisma Decimal.
+- The recovered generated Prisma client identifies Prisma Client `6.19.3`.
+- `src/lib/db.ts` reads `DATABASE_URL` from the runtime environment; no DB credential value is stored in source.
+- The supplied archive describes source recovered from Worker source maps for ShariaEarn Worker v94 and includes Worker export content.
+- The ZIP passed CRC verification in the recovery CI run.
 
-## Missing foundation
+## 3. Additional live Worker v99 evidence (read-only)
 
-The recovery archive and current repository tree do not include:
+A separate read-only Cloudflare inspection on 20 December 2026 found that the live Worker `shariaearn` is on version `4c5ab4fa-8669-4add-ac7a-4beed59acca7`, deployed by deployment `5b7128de-62f3-4c5d-bcb4-ea845cea7558` at 100% traffic. Its annotation is `ShariaEarn Owner Console v99 - Nexus-inspired Home, Transactions, Audit, System Control`. This is newer than the supplied v94 recovery ZIP.
+
+The v99 Worker script content was retrieved with Cloudflare GET only. The multipart content is 3,958,438 bytes across 142 modules/resources; it contains no original source map files. The Worker entry wrapper (33,061 bytes) and extracted Owner panel script (15,181 characters) are stored as evidence:
+- `recovery/worker-v99/index.js`
+- `recovery/worker-v99/OWNER_PANEL_SCRIPT.html`
+- `recovery/worker-v99/README.md`
+
+The wrapper confirms the deployed endpoints `/api/owner/control`, `/api/owner/access`, `/api/owner/monitor`, `/api/owner/audit`, `/api/owner/proof`, and `/api/app/status`. It reads/writes `AdminSettings.isGlobalFrozen`, reads `AdminActionLog` events and metadata, correlates completed transactions with User/reviewer IP and location metadata, and resolves completed deposit/withdrawal proof links. The v99 version metadata lists `ADMIN_USERNAME` and `ADMIN_PASSWORD`; the v94 source login route uses two static Admin credential pairs. This source/deployment discrepancy is recorded for review.
+
+These are compiled deployment artifacts, not a full source repository. They do not restore original source maps or exact package metadata, and do not establish the complete DDL or migration history. Do not use these output bundles as a substitute for the original editable source or schema.
+
+## 4. Missing original foundation (still blocking reproducible build)
+
+The supplied recovery archives and current repository tree do not include:
 - `package.json` or a package lockfile.
-- The original Next.js/Vinext build configuration and TypeScript configuration.
-- `prisma/schema.prisma` and the original Prisma migrations.
-- The generated Prisma `enums` and `models` modules referenced by `src/generated/prisma/client.ts` and `src/generated/prisma/internal/class.ts`.
-- The complete public/static asset set that was served through the Worker `ASSETS` binding.
-- The original Git history and refs.
+- Original Next.js/Vinext build configuration and TypeScript configuration.
+- `prisma/schema.prisma` and original Prisma migrations.
+- Generated Prisma `enums` and `models` modules referenced by the recovered generated client.
+- The complete public/static asset set served through the Worker `ASSETS` binding.
+- Original Git history and refs.
 
-The incomplete generated Prisma client is a concrete build blocker: `client.ts` imports `./enums`, while the generated internal class and namespace import model definitions from `../models`; those paths are absent from the recovered repository tree.
+The generated Prisma client is incomplete: `src/generated/prisma/client.ts` imports `./enums`, while generated internal class/namespace files import `../models`; those modules are absent from the recovered tree.
 
-## Recovery decision
+The current v99 Worker wrapper uses model delegates/fields such as `AdminSettings.isGlobalFrozen`, but the exact original Prisma schema and migrations remain unavailable. The model/field names visible in compiled query code do not reconstruct migration history, indexes, constraints, relations, or build dependencies safely.
 
-No package manifest, lockfile, build configuration, Prisma schema, migration, or generated model output has been synthesized in this branch. The known Prisma Client version is recorded as evidence only; it is not sufficient to infer the complete dependency set or database schema.
+## 5. Validation status
 
-To complete foundation recovery, obtain the original files from an authoritative source such as the prior repository history, the original deployment/build workspace, or a retained project artifact. Any recovered file must be checked against the source that supplied it before being accepted.
+| Check | Result |
+|---|---|
+| 95 recovered source paths retained | PASS |
+| 271 Worker export files retained | PASS |
+| Recovery ZIP CRC | PASS |
+| 7 static contract tests | PASS (0 failures) |
+| Owner TSX/API syntax parsing in prior CI | PASS |
+| Package install | BLOCKED — package manifest/lockfile absent |
+| Full TypeScript typecheck | BLOCKED — build config and generated Prisma modules absent |
+| Full application build | BLOCKED — package/build scaffold and static assets absent |
+| DB integration test | BLOCKED — schema/migrations and reproducible local DB setup absent |
+| Production deployment | NOT PERFORMED |
 
-## Validation boundary
+The passing recovery checks validate the preserved paths, export inventory and static source contracts only. They are not a full application build or production end-to-end test.
 
-The recovery verifier can validate the preserved source/export counts. A full TypeScript typecheck, package install, app build, local database integration test, and Worker packaging test are not currently reproducible because the package manifest, build configuration, Prisma schema/generated models, migrations, and public assets are missing.
+## 6. Repository and production boundary
 
-No deployment or production infrastructure operation is part of this audit. This branch must remain a pre-production review artifact until foundation blockers are resolved and the owner approves a separately reviewed change.
+- ShariaEarn `main` remains unchanged.
+- Work is isolated to `recovery/owner-console-nexus-parity` and draft PR #1.
+- Nexus repository `main` was read-only inspected; no file, Worker or D1 resource was changed.
+- ShariaEarn live Worker v99, database, secrets, bindings, routes and domain were inspected read-only. No upload, deployment, migration, DB write, secret update, route update or domain update was performed.
+
+## 7. Completion condition
+
+The recoverable portion is preserved and documented, but **full foundation recovery and reproducible build are not complete**. To finish those items, the original package/build files, Prisma schema/migrations/generated model output and public assets must be obtained from an authoritative source such as the original repository history, deployment workspace, or retained project archive. No missing configuration, schema, or migration has been fabricated.

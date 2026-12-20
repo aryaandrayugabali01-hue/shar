@@ -52,6 +52,7 @@ export async function POST(request: Request) {
           detail: message,
           amount,
           asset: currency,
+          metadata: JSON.stringify({ role: "Admin", account: adminName, ...getRequestGeoMetadata(request) }),
           ipAddress: ip,
         },
       });

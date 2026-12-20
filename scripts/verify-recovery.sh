@@ -50,4 +50,4 @@ if [ "$actual_schema_sha" != "$expected_schema_sha" ]; then
   echo "Recovered Prisma schema SHA-256 mismatch: $actual_schema_sha" >&2
   exit 1
 fi
-printf 'Recovered Prisma schema SHA-256: %s\\n' "$actual_schema_sha"
+printf 'Recovered Prisma schema SHA-256: %s' "$actual_schema_sha"; printf '\n'

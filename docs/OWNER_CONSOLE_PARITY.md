@@ -56,7 +56,7 @@ Dengan demikian, pernyataan v94 bahwa tidak ada kontrol pause/resume di source y
 
 - Query monitoring yang menggabungkan transaksi completed dengan konteks User/Admin pada `AdminActionLog` berhasil diproses PostgreSQL planner melalui `EXPLAIN` (`ANALYZE=false`) pada database ShariaEarn. Ini memvalidasi sintaks SQL, nama tabel, dan kolom yang direferensikan; tidak membaca hasil/baris transaksi dan bukan integration test.
 - Skema `AdminActionLog` saat diperiksa berukuran 24 kB; katalog index belum menunjukkan index pada `targetTxId`. Query saat ini memakai sequential scan pada tabel yang masih kecil. Kebutuhan index perlu dievaluasi lagi bila volume audit tumbuh; tidak ada index atau schema yang diubah.
-- 11 static contract tests sudah disiapkan pada branch, tetapi belum dieksekusi pada head terbaru karena workflow CI belum berjalan. Dependency install, typecheck, full build, dan runtime acceptance test tetap belum lulus/belum tersedia.
+- 17 static contract tests sudah disiapkan pada branch, tetapi belum dieksekusi pada head terbaru karena workflow CI belum berjalan. Dependency install, typecheck, full build, dan runtime acceptance test tetap belum lulus/belum tersedia.
 
 ## Security dan compatibility
 
@@ -77,7 +77,7 @@ Dengan demikian, pernyataan v94 bahwa tidak ada kontrol pause/resume di source y
 3. Jalankan dependency install, typecheck, build, unit/API tests, serta DB integration tests menggunakan konfigurasi asli dan environment non-production.
 4. Buktikan efek flag `isGlobalFrozen` terhadap seluruh alur aplikasi yang harus berhenti. Handler flag sudah dipulihkan, tetapi enforcement runtime belum tervalidasi dari source branch.
 5. Tentukan apakah dynamic Admin management Nexus sesuai dengan model autentikasi ShariaEarn++; current source menggunakan static Worker Secrets dan tidak setara dengan tabel Admin Nexus.
-6. Jalankan 11 static contract tests, lalu acceptance test Owner pada environment non-production dan review/approval PR sebelum tindakan produksi apa pun.
+6. Jalankan 17 static contract tests, lalu acceptance test Owner pada environment non-production dan review/approval PR sebelum tindakan produksi apa pun.
 
 Branch ini adalah review candidate; bukan release produksi. PR tetap draft dan belum merge.
 
@@ -93,6 +93,7 @@ Update branch: `recovery/owner-console-nexus-parity`
 - Owner audit displays actor, action, detail, IP, location, and timestamp for the latest 100 records. Internal correlation events are excluded from the visible audit feed. Logged operational actions include Admin login/logout, deposit/withdraw approve/reject, trade settlement, freeze/unfreeze User, balance adjustment, and feed injection.
 - New Admin sessions carry the authenticated Admin username in the signed cookie. Existing legacy Admin sessions remain verifiable but do not carry identity; after those sessions expire/re-login, subsequent actions are attributed to the correct Admin account. Owner Admin management remains a status-only view because the deployed model uses static Worker Secrets; dynamic create/deactivate is not implemented.
 - Admin transaction screens no longer mask phone numbers, bank account numbers, or account names. Admin logs fall back to User bank details when the transaction-level copy is empty. This applies to the Admin interface; Owner monitor retains its existing masking for contact and bank-account fields.
+- A final scan across all 10 Admin view components found no remaining phone/account masking or truncated User IDs. User IDs are shown in full in User management, approval/trade queues, Admin transaction logs, and the Admin audit trail.
 - The source regression suite now contains 17 tests covering the above contracts. The current branch head has no GitHub Actions workflow run and no commit status checks. Tests have been authored but not executed on the current head; no typecheck, dependency install, full build, or runtime integration result is claimed.
 
 ## Current release gate

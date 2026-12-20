@@ -37,6 +37,7 @@ export async function POST(request: Request) {
           targetType: "user",
           targetUserId: updated.id,
           detail: `User ${updated.phone} ${freeze ? "dibekukan" : "dibuka"}`,
+          metadata: JSON.stringify({ role: "Admin", account: adminName, ...getRequestGeoMetadata(request) }),
           ipAddress: ip,
         },
       });

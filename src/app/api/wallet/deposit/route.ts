@@ -1,5 +1,6 @@
 import { db, jsonResponse, errorResponse } from "@/lib/db";
-import { getCurrentUser } from "@/lib/auth";
+import { getCurrentUser, getRequestIp } from "@/lib/auth";
+import { getRequestGeoMetadata } from "@/lib/request-geo";
 import { WalletService } from "@/lib/wallet-service";
 import { checkTxRateLimit } from "@/lib/rate-limit";
 import { invalidateCache } from "@/lib/cache";
@@ -84,6 +85,23 @@ export async function POST(request: Request) {
             accountNumber: user.accountNumber ? undefined : accountNumber?.trim(),
             accountName: user.accountNumber ? undefined : accountName?.trim(),
             idempotencyKey,
+          },
+        });
+
+        await tx.adminActionLog.create({
+          data: {
+            adminName: "USER",
+            action: "OWNER_USER_REQUEST_CONTEXT",
+            targetType: "transaction",
+            targetTxId: txRecord.id,
+            targetUserId: user.id,
+            detail: "User deposit request context",
+            metadata: JSON.stringify({
+              role: "User",
+              account: user.phone,
+              ...getRequestGeoMetadata(request),
+            }),
+            ipAddress: getRequestIp(request) || "unknown",
           },
         });
 

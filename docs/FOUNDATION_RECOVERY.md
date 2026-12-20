@@ -64,6 +64,8 @@ Neon introspection returned 13 public tables: the ten mapped application model t
 
 The migration ledger contains one successful entry, `20261112070000_init_shariaearn`, with checksum `fb53f03b543f0165033df3d853edc6247f6fedb9863bc9790007d2d9d6eb3fed`. Its SQL file is still unavailable. The checksum and live catalog do not reconstruct the original migration source/history.
 
+The live database column check was read-only. `AdminSettings.isGlobalFrozen` is present as a non-null boolean with default false. `AdminActionLog` contains the fields used by the ported control/access routes: `adminName`, `action`, `detail`, `metadata`, `ipAddress`, and `createdAt`. This confirms column availability only; no write or runtime integration test was performed.
+
 ## 4. Missing original foundation (still blocking reproducible build)
 
 The supplied recovery archives and current repository tree do not include:

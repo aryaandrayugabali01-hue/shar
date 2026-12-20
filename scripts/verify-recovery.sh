@@ -22,8 +22,10 @@ const actual = walk("src");
 const missing = [...recovered].filter((file) => !fs.existsSync(file));
 const additions = actual.filter((file) => !recovered.has(file)).sort();
 const expectedAdditions = [
+  "src/app/api/owner/access/route.ts",
   "src/app/api/owner/admins/route.ts",
   "src/app/api/owner/audit/route.ts",
+  "src/app/api/owner/control/route.ts",
 ].sort();
 
 if (index.files.length !== 95) {
@@ -41,7 +43,7 @@ console.log("Owner Console source additions: " + additions.length);
 NODE
 
 printf 'Source files in src/: %s\nWorker export files: %s\n' "$source_count" "$worker_count"
-test "$source_count" = "97"
+test "$source_count" = "99"
 test "$worker_count" = "271"
 
 expected_schema_sha="2a96ce4dee39b443084fddd78918b9d93a2f381d553bbfbd1fa024b6efaaff10"

@@ -708,13 +708,14 @@ export function OwnerView() {
               onClick={() => {
                 if (activeTab === "home") { void loadActivity(); void loadAudit(); void loadControl(); }
                 else if (activeTab === "transactions") void loadActivity();
-                else if (activeTab === "admins") void loadAdmins();
+                else if (activeTab === "admins") { void loadAdmins(); void loadAccess(); }
+                else if (activeTab === "system") void loadControl();
               }}
-              disabled={loading || auditLoading || adminsLoading || controlLoading || controlSaving}
+              disabled={loading || auditLoading || adminsLoading || accessLoading || controlLoading || controlSaving}
               className="grid h-9 w-9 place-items-center rounded-lg border border-border text-muted-foreground hover:text-foreground disabled:opacity-50"
               aria-label="Muat ulang halaman"
             >
-              <RefreshCw className={"h-4 w-4 " + (loading || auditLoading || adminsLoading || controlLoading || controlSaving ? "animate-spin" : "")} />
+              <RefreshCw className={"h-4 w-4 " + (loading || auditLoading || adminsLoading || accessLoading || controlLoading || controlSaving ? "animate-spin" : "")} />
             </button>
             <button
               onClick={() => void handleLogout()}

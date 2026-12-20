@@ -17,7 +17,18 @@ type OwnerActivityPayload = {
     reviewedAt: string | null;
     createdAt: string;
     userPhone: string | null;
-    proofUrl: string | null;
+    proofAvailable: boolean;
+    userIp: string | null;
+    userCity: string | null;
+    userRegion: string | null;
+    userCountry: string | null;
+    reviewerIp: string | null;
+    reviewerCity: string | null;
+    reviewerRegion: string | null;
+    reviewerCountry: string | null;
+    userMetadata: string | null;
+    reviewerMetadata: string | null;
+    reviewerName: string | null;
   }>;
   total: number;
   summary: {
@@ -43,6 +54,22 @@ function privateResponse(body: unknown, status = 200, requestId?: string): Respo
   return new Response(JSON.stringify(body), { status, headers });
 }
 
+function parseMetadata(value: string | null): Record<string, unknown> {
+  if (!value) return {};
+  try {
+    const parsed: unknown = JSON.parse(value);
+    return parsed && typeof parsed === "object" && !Array.isArray(parsed)
+      ? parsed as Record<string, unknown>
+      : {};
+  } catch {
+    return {};
+  }
+}
+
+function metadataString(value: unknown): string | null {
+  return typeof value === "string" && value.trim() ? value : null;
+}
+
 const OWNER_ACTIVITY_SQL = `
 WITH completed AS (
   SELECT
@@ -51,9 +78,41 @@ WITH completed AS (
     COALESCE(t."accountNumber", u."accountNumber") AS "accountNumber",
     t."reviewedBy", t."reviewedAt", t."createdAt",
     u."phone" AS user_phone,
-    t."proofUrl" AS proof_url
+    t."proofUrl" AS proof_url,
+    request_context."ipAddress" AS user_ip,
+    request_context."metadata" AS user_metadata,
+    COALESCE(review_context."ipAddress", legacy_review."ipAddress") AS reviewer_ip,
+    COALESCE(review_context."adminName", legacy_review."adminName") AS reviewer_name,
+    review_context."metadata" AS reviewer_metadata
   FROM "Transaction" t
   INNER JOIN "User" u ON u."id" = t."userId"
+  LEFT JOIN LATERAL (
+    SELECT a."ipAddress", a."metadata"
+    FROM "AdminActionLog" a
+    WHERE a."targetTxId" = t."id"
+      AND a."action" = 'OWNER_USER_REQUEST_CONTEXT'
+    ORDER BY a."createdAt" DESC
+    LIMIT 1
+  ) AS request_context ON TRUE
+  LEFT JOIN LATERAL (
+    SELECT a."adminName", a."ipAddress", a."metadata"
+    FROM "AdminActionLog" a
+    WHERE a."targetTxId" = t."id"
+      AND a."action" = 'OWNER_ADMIN_REVIEW_CONTEXT'
+    ORDER BY a."createdAt" DESC
+    LIMIT 1
+  ) AS review_context ON TRUE
+  LEFT JOIN LATERAL (
+    SELECT a."adminName", a."ipAddress"
+    FROM "AdminActionLog" a
+    WHERE a."targetTxId" = t."id"
+      AND a."action" = CASE
+        WHEN t."type" = 'deposit' THEN 'approve_deposit'
+        ELSE 'approve_withdraw'
+      END
+    ORDER BY a."createdAt" DESC
+    LIMIT 1
+  ) AS legacy_review ON TRUE
   WHERE t."status" = 'completed'
     AND t."type" IN ('deposit', 'withdraw')
 ),
@@ -102,7 +161,12 @@ SELECT jsonb_build_object(
           WHEN LENGTH(p.user_phone) <= 4 THEN '••••'
           ELSE '••••••' || RIGHT(p.user_phone, 4)
         END,
-        'proofUrl', CASE WHEN p."type" = 'deposit' THEN p.proof_url ELSE NULL END
+        'proofAvailable', p.proof_url IS NOT NULL,
+        'userIp', p.user_ip,
+        'userMetadata', p.user_metadata,
+        'reviewerIp', p.reviewer_ip,
+        'reviewerName', p.reviewer_name,
+        'reviewerMetadata', p.reviewer_metadata
       )
       ORDER BY p."reviewedAt" DESC NULLS LAST, p."createdAt" DESC
     )
@@ -198,7 +262,28 @@ export async function GET(request: Request): Promise<Response> {
       return result;
     });
 
-    return privateResponse({ ok: true, data });
+    const items = data.items.map((item) => {
+      const userMetadata = parseMetadata(item.userMetadata);
+      const reviewerMetadata = parseMetadata(item.reviewerMetadata);
+      const {
+        userMetadata: _userMetadata,
+        reviewerMetadata: _reviewerMetadata,
+        reviewerName,
+        ...publicItem
+      } = item;
+      return {
+        ...publicItem,
+        reviewedBy: publicItem.reviewedBy || reviewerName || null,
+        userCity: metadataString(userMetadata.city),
+        userRegion: metadataString(userMetadata.region),
+        userCountry: metadataString(userMetadata.country),
+        reviewerCity: metadataString(reviewerMetadata.city),
+        reviewerRegion: metadataString(reviewerMetadata.region),
+        reviewerCountry: metadataString(reviewerMetadata.country),
+      };
+    });
+
+    return privateResponse({ ok: true, data: { ...data, items } });
   } catch (error) {
     const errorCode =
       error && typeof error === "object" && "code" in error

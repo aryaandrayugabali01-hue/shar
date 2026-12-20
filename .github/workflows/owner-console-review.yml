@@ -1,0 +1,58 @@
+name: Owner Console branch verification
+
+on:
+  push:
+    branches:
+      - recovery/owner-console-nexus-parity
+    paths:
+      - .github/workflows/owner-console-review.yml
+
+permissions:
+  contents: write
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out review branch
+        uses: actions/checkout@v4
+        with:
+          ref: recovery/owner-console-nexus-parity
+
+      - name: Verify recovered file inventory
+        run: bash scripts/verify-recovery.sh
+
+      - name: Run Owner Console contract tests
+        run: node --test tests/owner-console-readiness.test.mjs
+
+      - name: Parse Owner Console TSX and API TypeScript
+        shell: bash
+        run: |
+          set -euo pipefail
+          npx --yes esbuild src/components/views/owner-view.tsx --bundle --external:* --format=esm --outfile=/tmp/owner-view.js
+          npx --yes esbuild src/app/api/owner/activity/route.ts --bundle --external:* --format=esm --outfile=/tmp/owner-activity.js
+          npx --yes esbuild src/app/api/owner/audit/route.ts --bundle --external:* --format=esm --outfile=/tmp/owner-audit.js
+          npx --yes esbuild src/app/api/owner/admins/route.ts --bundle --external:* --format=esm --outfile=/tmp/owner-admins.js
+          node --check /tmp/owner-view.js
+          node --check /tmp/owner-activity.js
+          node --check /tmp/owner-audit.js
+          node --check /tmp/owner-admins.js
+
+      - name: Confirm foundation remains unaltered
+        run: |
+          test ! -e package.json
+          test ! -e package-lock.json
+          test ! -e prisma/schema.prisma
+          test ! -d prisma/migrations
+
+      - name: Remove one-time verification workflow
+        if: success()
+        shell: bash
+        run: |
+          set -euo pipefail
+          rm .github/workflows/owner-console-review.yml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Remove temporary Owner Console verification workflow"
+          git push origin HEAD:refs/heads/recovery/owner-console-nexus-parity

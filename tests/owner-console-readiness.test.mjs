@@ -187,7 +187,8 @@ test("Admin screens reveal complete phone and bank account values", () => {
   assert.doesNotMatch(adminLogs, /•••|slice\(-4\)/);
   assert.match(approvalQueues, /No\. rekening \{item\.user\.accountNumber\}/);
   assert.match(approvalQueues, /No\. rekening \{item\.accountNumber\}/);
-  assert.match(adminLogs, /Rekening \{item\.accountNumber\}/);
+  assert.match(adminLogs, /Rekening \{item\.accountNumber \|\| item\.user\?\.accountNumber\}/);
+  assert.match(adminLogs, /item\.user\?\.accountName/);
   assert.match(adminLogs, /item\.user\?\.accountNumber/);
   assert.match(adminLogs, /item\.user\?\.accountName/);
 });

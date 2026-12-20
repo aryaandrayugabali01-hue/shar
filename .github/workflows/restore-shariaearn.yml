@@ -1,4 +1,5 @@
 name: One-time ShariaEarn++ repository recovery
+# Executes only for this workflow-file update; no build or deployment job.
 
 on:
   push:

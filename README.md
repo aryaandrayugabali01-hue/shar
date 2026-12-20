@@ -22,3 +22,11 @@ Paket recovery tidak mencakup `package.json`, package lock, konfigurasi build/Ty
 Import paket ini ke GitHub hanya mengubah repository. Tidak ada deployment Cloudflare dari paket ini. Worker `shariaearn`, domain `https://shariaearn.web.id`, database, binding, secrets, routing, dan konfigurasi produksi tidak disentuh.
 
 Lihat `RECOVERY_STATUS.md` dan `recovery/README_RECOVERY.md`.
+
+## Review work
+
+- Foundation gaps and source provenance: [docs/FOUNDATION_RECOVERY.md](docs/FOUNDATION_RECOVERY.md)
+- Nexus-referenced Owner Console scope and limitations: [docs/OWNER_CONSOLE_PARITY.md](docs/OWNER_CONSOLE_PARITY.md)
+- Static Owner contract tests: `tests/owner-console-readiness.test.mjs`
+
+Owner Console development is isolated in branch `recovery/owner-console-nexus-parity`. It is not a production deployment.

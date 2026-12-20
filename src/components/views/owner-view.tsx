@@ -313,7 +313,7 @@ export function OwnerView() {
     setAuditError("");
     try {
       const response = await fetchOwner(
-        "/api/owner/audit?limit=30&offset=0",
+        "/api/owner/audit?limit=100&offset=0",
         { credentials: "include", cache: "no-store" },
         15000
       );
@@ -803,7 +803,7 @@ export function OwnerView() {
                   <h3 className="text-sm font-semibold">Audit Admin terbaru</h3>
                   <p className="mt-1 text-xs text-muted-foreground">Aktivitas yang sudah tercatat pada AdminActionLog.</p>
                 </div>
-                <span className="text-[10px] text-muted-foreground">30 aktivitas Admin terbaru</span>
+                <span className="text-[10px] text-muted-foreground">100 aktivitas Admin terbaru</span>
               </div>
               {auditError && <p role="alert" className="mt-3 text-xs text-red-300">{auditError}</p>}
               {auditLoading ? (

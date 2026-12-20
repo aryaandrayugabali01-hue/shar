@@ -78,3 +78,25 @@ The passing recovery checks validate the preserved paths, export inventory and s
 ## 7. Completion condition
 
 The recoverable portion is preserved and documented, but **full foundation recovery and reproducible build are not complete**. To finish those items, the original package/build files, Prisma schema/migrations/generated model output and public assets must be obtained from an authoritative source such as the original repository history, deployment workspace, or retained project archive. No missing configuration, schema, or migration has been fabricated.
+
+
+## 5A. Read-only Neon database evidence
+
+Read-only inspection of the ShariaEarn++ Neon project on 20 December 2026 confirmed PostgreSQL 16, the default `main` branch, database `shariaearn`, and 13 public application tables. The database's `_prisma_migrations` ledger contains one successfully applied migration record:
+
+- Migration name: `20261112070000_init_shariaearn`
+- Checksum: `fb53f03b543f0165033df3d853edc6247f6fedb9863bc9790007d2d9d6eb3fed`
+- Started/finished: `2026-11-11T23:43:24.465Z`
+- Rolled back: no
+- Applied steps: 1
+
+The actual table definitions were inspected read-only for structural consistency. No table rows, personal data, connection strings, or credential values were retrieved. No SQL writes or migration operations were executed.
+
+This gives an authoritative migration identifier and current database structure to help locate the original SQL file, but **does not recover the migration SQL itself, the original Prisma schema, model relations as declared in Prisma, or historical schema changes**. The migration checksum cannot be reversed into the missing SQL. No Prisma schema or migration file has been generated from this inspection.
+
+## 5B. Exact separation of Worker v99 UI bundles
+
+- The injected script at `GET /owner` renders four tabs: Home, Transaksi, Audit, Sistem. It has no Kelola Admin tab; `/api/owner/access` exists but is not wired into that panel.
+- The separate SSR React component is `Owner Activity`, a completed-transaction monitoring/login surface. Its compiled bundle is archived at `recovery/worker-v99/ssr/owner-view-compiled.js`.
+- The wrapper injects the modern panel when the Owner session is valid and hides the existing `main` content; unauthorized sessions cause the injected panel to remove itself and restore the main content.
+- The two UI layers are compiled deployment output. Neither is the original TSX source or a source map.

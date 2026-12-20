@@ -59,7 +59,7 @@ test("Admin slot API reports readiness only and does not return credential value
 });
 
 test("system pause/resume is explicitly not wired to a fabricated backend", () => {
-  assert.match(view, /Pause \/ Resume belum tersedia/);
+  assert.match(view, /Kontrol Pause \/ Resume belum terhubung pada branch/);
   assert.doesNotMatch(view, /\/api\/owner\/system/);
   assert.doesNotMatch(view, /method:\s*["']POST["'][\s\S]*owner\/system/);
 });

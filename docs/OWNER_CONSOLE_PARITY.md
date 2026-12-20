@@ -52,6 +52,12 @@ Dengan demikian, pernyataan v94 bahwa tidak ada kontrol pause/resume di source y
 | Akses login | Implemented, read-only | Endpoint GET `/api/owner/access` membaca maksimal 100 login sukses terakhir dari `AdminActionLog`, termasuk IP dan metadata lokasi jika tersedia; ditampilkan pada tab Kelola Admin. |
 | Kontrol Sistem | Ported, pending runtime validation | Handler GET/POST `/api/owner/control` dipindahkan dari wrapper v99 ke route TypeScript; membaca/menulis `AdminSettings.isGlobalFrozen` dan mencatat pause/resume ke `AdminActionLog`. Efek flag pada seluruh alur aplikasi belum dapat dipastikan dari source yang dipulihkan dan harus diuji pada environment non-production. |
 
+## Validasi teknis tambahan
+
+- Query monitoring yang menggabungkan transaksi completed dengan konteks User/Admin pada `AdminActionLog` berhasil diproses PostgreSQL planner melalui `EXPLAIN` (`ANALYZE=false`) pada database ShariaEarn. Ini memvalidasi sintaks SQL, nama tabel, dan kolom yang direferensikan; tidak membaca hasil/baris transaksi dan bukan integration test.
+- Skema `AdminActionLog` saat diperiksa berukuran 24 kB; katalog index belum menunjukkan index pada `targetTxId`. Query saat ini memakai sequential scan pada tabel yang masih kecil. Kebutuhan index perlu dievaluasi lagi bila volume audit tumbuh; tidak ada index atau schema yang diubah.
+- 11 static contract tests sudah disiapkan pada branch, tetapi belum dieksekusi pada head terbaru karena workflow CI belum berjalan. Dependency install, typecheck, full build, dan runtime acceptance test tetap belum lulus/belum tersedia.
+
 ## Security dan compatibility
 
 - Semua endpoint Owner baru memeriksa sesi dengan helper Owner yang sudah ada.

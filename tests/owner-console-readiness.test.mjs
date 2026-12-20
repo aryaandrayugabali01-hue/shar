@@ -8,6 +8,8 @@ const view = read("src/components/views/owner-view.tsx");
 const activity = read("src/app/api/owner/activity/route.ts");
 const audit = read("src/app/api/owner/audit/route.ts");
 const admins = read("src/app/api/owner/admins/route.ts");
+const control = read("src/app/api/owner/control/route.ts");
+const access = read("src/app/api/owner/access/route.ts");
 
 test("Owner Console follows the four reference navigation sections", () => {
   for (const tab of ['home', 'transactions', 'admins', 'system']) {
@@ -90,4 +92,34 @@ test("Prisma schema is byte-identical to the v94 and v99 deployed inline schema"
     "IdempotencyKey",
     "InvestmentAgreement",
   ]);
+});
+
+test("Owner system control ports the verified v99 flag handler and records audit events", () => {
+  assert.match(control, /isOwner\(request\)/);
+  assert.match(control, /export async function GET/);
+  assert.match(control, /export async function POST/);
+  assert.match(control, /typeof body\.paused !== "boolean"/);
+  assert.match(control, /adminSettings\.findFirst/);
+  assert.match(control, /adminSettings\.update/);
+  assert.match(control, /adminSettings\.create/);
+  assert.match(control, /isGlobalFrozen: body\.paused/);
+  assert.match(control, /GLOBAL_APP_PAUSED/);
+  assert.match(control, /GLOBAL_APP_RESUMED/);
+  assert.match(control, /adminActionLog\.create/);
+  assert.match(control, /getRequestIp\(request\)/);
+  assert.match(control, /slice\(0, 180\)/);
+});
+
+test("Owner login access endpoint is session-protected, bounded, and read-only", () => {
+  assert.match(access, /isOwner\(request\)/);
+  assert.match(access, /USER_LOGIN_SUCCESS/);
+  assert.match(access, /ADMIN_LOGIN_SUCCESS/);
+  assert.match(access, /orderBy: \{ createdAt: "desc" \}/);
+  assert.match(access, /take: 100/);
+  assert.match(access, /parseMetadata/);
+  assert.doesNotMatch(access, /adminActionLog\.(create|update|upsert|delete)/);
+  assert.match(view, /\/api\/owner\/access/);
+  assert.match(view, /Riwayat akses login/);
+  assert.match(view, /\/api\/owner\/control/);
+  assert.match(view, /handleSystemControl/);
 });

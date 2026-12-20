@@ -49,8 +49,8 @@ Dengan demikian, pernyataan v94 bahwa tidak ada kontrol pause/resume di source y
 | Bukti transaksi | Partial | Modal proof yang diizinkan hanya untuk HTTPS Cloudinary dari field `Transaction.proofUrl` yang dipulihkan. Endpoint branch belum mengadaptasi proof lookup deposit/withdraw v99 sepenuhnya. |
 | Kelola Admin | Partial / constrained | Menampilkan status kelengkapan pasangan credential statis pada source recovery. Ini bukan dynamic Admin CRUD seperti Nexus. Source v94 mencantumkan dua pasangan secret, sedangkan metadata Worker v99 yang diperiksa hanya mencantumkan satu pasangan; perbedaan dicatat untuk review, bukan ditebak. |
 | Audit | Implemented, read-only | Endpoint Owner baru memeriksa sesi Owner, memilih kolom allowlist dari `AdminActionLog`, dan tidak mengembalikan metadata opaque. |
-| Kontrol Sistem | Not wired in source branch | Worker v99 mempunyai endpoint pause/resume, tetapi implementasi itu masih berupa wrapper compiled build. Branch ini tidak mengaktifkan UI tanpa source/schema/migration yang bisa diverifikasi. |
-| Akses login | Not implemented in branch | Wrapper v99 mempunyai route access log, tetapi source route belum dipulihkan ke project source. |
+| Kelola Admin | Partial / constrained | Readiness konfigurasi statis tetap read-only. Riwayat akses login v99 dipulihkan melalui endpoint GET `/api/owner/access` dan ditampilkan maksimal 100 login sukses terakhir. Dynamic Admin CRUD belum tersedia. |
+| Kontrol Sistem | Ported, pending runtime validation | Handler GET/POST `/api/owner/control` dipindahkan dari wrapper v99 ke route TypeScript; membaca/menulis `AdminSettings.isGlobalFrozen` dan mencatat pause/resume ke `AdminActionLog`. Efek flag pada seluruh alur aplikasi belum dapat dipastikan dari source yang dipulihkan dan harus diuji pada environment non-production. |
 
 ## Security dan compatibility
 
@@ -65,6 +65,7 @@ Dengan demikian, pernyataan v94 bahwa tidak ada kontrol pause/resume di source y
 ## Blocker dan gate sebelum merge/deploy
 
 1. Pulihkan package manifest, lockfile, konfigurasi Next.js/Vinext/TypeScript, SQL migration asli, generated Prisma `enums/models`, dan static assets dari sumber otoritatif. Prisma schema sudah dipulihkan dari bundle v94/v99 dan disimpan di `prisma/schema.prisma`.
+2. Jalankan build, typecheck, auth/API dan DB integration test non-production untuk route Owner yang baru dipulihkan. Khusus kontrol Pause, buktikan bahwa flag benar-benar diberlakukan oleh setiap alur yang harus berhenti sebelum menganggap kontrol operasional selesai.
 2. Rekonsiliasi perbedaan source v94 dengan Worker v99, termasuk daftar Admin credential binding.
 3. Adaptasikan kontrol pause/resume v99 dan bukti User/reviewer ke source branch, lalu uji enforcement terhadap halaman dan API User/Admin. Jangan hanya menambahkan tombol UI.
 4. Tentukan apakah dynamic Admin management Nexus sesuai dengan model autentikasi ShariaEarn++; current source menggunakan static Worker Secrets dan tidak setara dengan tabel Admin Nexus.

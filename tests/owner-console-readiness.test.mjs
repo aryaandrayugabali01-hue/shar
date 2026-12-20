@@ -10,6 +10,7 @@ const audit = read("src/app/api/owner/audit/route.ts");
 const admins = read("src/app/api/owner/admins/route.ts");
 const control = read("src/app/api/owner/control/route.ts");
 const access = read("src/app/api/owner/access/route.ts");
+const proof = read("src/app/api/owner/proof/route.ts");
 
 test("Owner Console follows the four reference navigation sections", () => {
   for (const tab of ['home', 'transactions', 'admins', 'system']) {
@@ -32,12 +33,34 @@ test("transaction monitoring keeps filters, pagination, masking, and mobile acco
   assert.match(activity, /RIGHT\(p\."accountNumber", 4\)/);
 });
 
-test("deposit proof viewing uses only the existing proof URL field", () => {
-  assert.match(activity, /t\."proofUrl" AS proof_url/);
-  assert.match(activity, /'proofUrl'/);
+test("completed deposit and withdrawal proofs use the protected Owner proof endpoint", () => {
+  assert.match(proof, /isOwner\(request\)/);
+  assert.match(proof, /transaction\.findUnique/);
+  assert.match(proof, /transaction\.status !== "completed"/);
+  assert.match(proof, /transaction\.type !== "deposit"/);
+  assert.match(proof, /transaction\.type !== "withdraw"/);
+  assert.match(proof, /proofUrl: transaction\.proofUrl/);
+  assert.ok(view.includes("/api/owner/proof?id="));
+  assert.ok(view.includes("item.proofAvailable"));
   assert.match(view, /safeProofUrl/);
   assert.match(view, /res\.cloudinary\.com/);
   assert.match(view, /role="dialog"/);
+});
+
+test("transaction monitoring enriches records with logged User and Admin IP/geo metadata", () => {
+  assert.ok(activity.includes("OWNER_USER_REQUEST_CONTEXT"));
+  assert.ok(activity.includes("OWNER_ADMIN_REVIEW_CONTEXT"));
+  assert.ok(activity.includes("targetTxId"));
+  assert.ok(activity.includes('request_context."ipAddress"'));
+  assert.ok(activity.includes('review_context."ipAddress"'));
+  assert.ok(activity.includes("parseMetadata"));
+  assert.ok(activity.includes("userCity: metadataString"));
+  assert.ok(activity.includes("reviewerCity: metadataString"));
+  assert.ok(view.includes("IP User"));
+  assert.ok(view.includes("Lokasi User"));
+  assert.ok(view.includes("IP Admin"));
+  assert.ok(view.includes("Lokasi Admin"));
+  assert.ok(activity.includes("'proofAvailable', p.proof_url IS NOT NULL"));
 });
 
 test("Owner audit API is session-protected and read-only", () => {

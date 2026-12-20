@@ -11,6 +11,22 @@ const admins = read("src/app/api/owner/admins/route.ts");
 const control = read("src/app/api/owner/control/route.ts");
 const access = read("src/app/api/owner/access/route.ts");
 const proof = read("src/app/api/owner/proof/route.ts");
+const access = read("src/app/api/owner/access/route.ts");
+const ownerAudit = read("src/app/api/owner/audit/route.ts");
+const adminApproval = read("src/app/api/admin/approve-deposit/route.ts");
+const adminWithdrawApproval = read("src/app/api/admin/withdraw/approve/route.ts");
+const adminWithdrawReject = read("src/app/api/admin/withdraw/reject/route.ts");
+const adminTradeResolve = read("src/app/api/admin/trade/resolve/route.ts");
+const adminFreeze = read("src/app/api/admin/user/freeze/route.ts");
+const adminBalance = read("src/app/api/admin/user/balance/route.ts");
+const adminFeed = read("src/app/api/admin/feed/inject/route.ts");
+const adminLogin = read("src/app/api/admin/login/route.ts");
+const adminLogout = read("src/app/api/admin/logout/route.ts");
+const userLogin = read("src/app/api/auth/login/route.ts");
+const depositRequest = read("src/app/api/wallet/deposit/route.ts");
+const withdrawRequest = read("src/app/api/withdraw/request/route.ts");
+const approvalQueues = read("src/components/admin/approval-queues.tsx");
+const adminLogs = read("src/components/admin/admin-logs.tsx");
 
 test("Owner Console follows the four reference navigation sections", () => {
   for (const tab of ['home', 'transactions', 'admins', 'system']) {
@@ -69,7 +85,9 @@ test("Owner audit API is session-protected and read-only", () => {
   assert.match(audit, /adminActionLog\.count/);
   assert.match(audit, /orderBy: \{ createdAt: "desc" \}/);
   assert.doesNotMatch(audit, /adminActionLog\.(create|update|upsert|delete)/);
-  assert.doesNotMatch(audit, /metadata:/);
+  assert.match(audit, /metadata: true/);
+  assert.match(audit, /location:/);
+  assert.doesNotMatch(audit, /metadata: row\\.metadata/);
 });
 
 test("Admin slot API reports readiness only and does not return credential values", () => {
@@ -151,4 +169,67 @@ test("Owner login access endpoint is session-protected, bounded, and read-only",
   assert.match(view, /Riwayat akses login/);
   assert.match(view, /\/api\/owner\/control/);
   assert.match(view, /handleSystemControl/);
+});
+
+
+test("Owner transaction feed includes pending and completed deposits and withdrawals", () => {
+  assert.match(activity, /t\."status" IN \('pending', 'completed'\)/);
+  assert.match(activity, /completed AS \([\s\S]*?WHERE "status" = 'completed'/);
+  assert.match(view, /Pending/);
+  assert.match(view, /Completed/);
+  assert.match(view, /Waktu transaksi \/ review/);
+  assert.match(proof, /transaction\.status !== "pending" && transaction\.status !== "completed"/);
+});
+
+test("Admin screens reveal complete phone and bank account values", () => {
+  assert.doesNotMatch(approvalQueues, /•••|slice\(-4\)/);
+  assert.doesNotMatch(adminLogs, /•••|slice\(-4\)/);
+  assert.match(approvalQueues, /No\. rekening \{item\.user\.accountNumber\}/);
+  assert.match(approvalQueues, /No\. rekening \{item\.accountNumber\}/);
+  assert.match(adminLogs, /Rekening \{item\.accountNumber\}/);
+});
+
+test("User and Admin transaction request/review locations are stored against the transaction", () => {
+  for (const source of [depositRequest, withdrawRequest]) {
+    assert.match(source, /OWNER_USER_REQUEST_CONTEXT/);
+    assert.match(source, /getRequestGeoMetadata\(request\)/);
+    assert.match(source, /targetTxId:/);
+  }
+  for (const source of [adminApproval, adminWithdrawApproval]) {
+    assert.match(source, /OWNER_ADMIN_REVIEW_CONTEXT/);
+    assert.match(source, /getRequestGeoMetadata\(request\)/);
+    assert.match(source, /targetTxId:/);
+  }
+});
+
+test("Owner audit exposes important Admin actions and safe location fields", () => {
+  assert.match(ownerAudit, /isOwner\(request\)/);
+  assert.match(ownerAudit, /metadata: true/);
+  assert.match(ownerAudit, /location:/);
+  assert.match(ownerAudit, /OWNER_USER_REQUEST_CONTEXT/);
+  assert.match(view, /Audit Admin terbaru/);
+  assert.match(view, /Lokasi: \{item\.location/);
+  for (const action of ["approve_deposit", "reject_deposit", "approve_withdraw", "reject_withdraw", "settle_trade", "freeze_user", "unfreeze_user", "set_user_balance", "inject_feed", "ADMIN_LOGIN_SUCCESS", "ADMIN_LOGOUT"]) {
+    const sources = [adminApproval, adminWithdrawApproval, adminWithdrawReject, adminTradeResolve, adminFreeze, adminBalance, adminFeed, adminLogin, adminLogout].join("\\n");
+    assert.ok(sources.includes(action), "Owner audit source does not record " + action);
+  }
+});
+
+test("Owner login history uses aligned User and Admin success event names", () => {
+  assert.match(userLogin, /USER_LOGIN_SUCCESS/);
+  assert.match(adminLogin, /ADMIN_LOGIN_SUCCESS/);
+  assert.match(adminLogin, /setAdminCookie\(matchedAdmin\.username\)/);
+  assert.match(access, /USER_LOGIN_SUCCESS/);
+  assert.match(access, /ADMIN_LOGIN_SUCCESS/);
+  assert.match(adminLogin, /getRequestGeoMetadata\(request\)/);
+  assert.match(userLogin, /getRequestGeoMetadata\(request\)/);
+});
+
+test("Admin audit records use the authenticated Admin identity, not the default Admin slot", () => {
+  for (const source of [adminApproval, adminWithdrawApproval, adminWithdrawReject, adminTradeResolve, adminFreeze, adminBalance, adminFeed]) {
+    assert.match(source, /getCurrentAdminUsername\(request\)/);
+    assert.match(source, /getRequestGeoMetadata\(request\)/);
+  }
+  assert.match(adminLogin, /setAdminCookie\(matchedAdmin\.username\)/);
+  assert.match(adminLogout, /getCurrentAdminUsername\(request\)/);
 });
